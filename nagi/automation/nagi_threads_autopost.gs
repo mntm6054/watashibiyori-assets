@@ -14,7 +14,7 @@
  *   - 予定から2時間以上過ぎた承認は投稿しない（時間切れ）
  *   - トークンはスクリプトプロパティにだけ置く。エラー文からトークンを消してから記録する
  *
- * 数字：シート「実績」（投稿ごと）と「日次」（フォロワー数）に3時間おきに自動で記録
+ * 数字：別のスプレッドシート「なぎ_数字記録」の「実績」（投稿ごと）と「日次」（フォロワー数）に3時間おきに自動で記録
  *
  * セットアップ手順は nagi/automation/セットアップ手順.md
  */
@@ -56,8 +56,8 @@ function setup() {
   }
   sh.getRange('G:G').setNumberFormat('@'); // 投稿IDは桁が多いので文字として持つ
   seedPosts_(sh);
-  statsSheet_();
-  dailySheet_();
+  const statsUrl = statsBook_().getUrl();
+  Logger.log('数字記録用のスプレッドシート：' + statsUrl);
 
   const p = props_();
   if (!p.getProperty('SECRET')) p.setProperty('SECRET', Utilities.getUuid().replace(/-/g, ''));
@@ -70,7 +70,7 @@ function setup() {
   ScriptApp.newTrigger('collectInsights').timeBased().everyHours(3).create();
   ScriptApp.newTrigger('refreshToken').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).create();
 
-  toast_('初期設定が終わりました。次は「プロジェクトの設定」でトークンを貼ってください');
+  toast_('初期設定が終わりました。数字は別のスプレッドシート「なぎ_数字記録」に入ります（URLは実行ログ）');
 }
 
 /* ========== 接続テスト ========== */
@@ -208,8 +208,9 @@ function postDue() {
 }
 
 /* ========== 数字を集める（3時間おき） ==========
- * シート「実績」：投稿ごとの 投稿日時・本文・表示・いいね・コメント など（手で出した投稿も含む）
- * シート「日次」：1日1行のフォロワー数
+ * 投稿管理とは別のスプレッドシート「なぎ_数字記録」（初回に自動で作る）に書く
+ *   タブ「実績」：投稿ごとの 投稿日時・本文・表示・いいね・コメント など（手で出した投稿も含む）
+ *   タブ「日次」：1日1行のフォロワー数
  * 投稿から30日を過ぎたものは数字の更新を止める（最後の値が残る）
  */
 const STATS = '実績';
@@ -315,8 +316,26 @@ function statsSheet_() {
   return sh;
 }
 function dailySheet_() { return makeSheet_(DAILY, DAILY_HEAD); }
-function makeSheet_(name, head) {
-  const ss = SpreadsheetApp.getActive();
+// 数字記録用の別スプレッドシート（なければ作ってIDを覚える）
+function statsBook_() {
+  const p = props_();
+  const id = p.getProperty('STATS_BOOK_ID');
+  if (id) {
+    try { return SpreadsheetApp.openById(id); } catch (e) { /* 消されていたら作り直す */ }
+  }
+  const book = SpreadsheetApp.create('なぎ_数字記録');
+  book.setSpreadsheetTimeZone(TZ);
+  p.setProperty('STATS_BOOK_ID', book.getId());
+  const first = book.getSheets()[0];
+  first.setName(STATS);
+  first.getRange(1, 1, 1, STATS_HEAD.length).setValues([STATS_HEAD]).setFontWeight('bold');
+  first.setFrozenRows(1);
+  makeSheet_(DAILY, DAILY_HEAD, book);
+  notify_('【なぎ】数字記録用のスプレッドシートを作りました', book.getUrl());
+  return book;
+}
+function makeSheet_(name, head, book) {
+  const ss = book || statsBook_();
   let sh = ss.getSheetByName(name);
   if (!sh) {
     sh = ss.insertSheet(name);
