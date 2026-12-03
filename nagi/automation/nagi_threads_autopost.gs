@@ -14,6 +14,8 @@
  *   - 予定から2時間以上過ぎた承認は投稿しない（時間切れ）
  *   - トークンはスクリプトプロパティにだけ置く。エラー文からトークンを消してから記録する
  *
+ * 数字：シート「実績」（投稿ごと）と「日次」（フォロワー数）に3時間おきに自動で記録
+ *
  * セットアップ手順は nagi/automation/セットアップ手順.md
  */
 
@@ -33,6 +35,7 @@ function onOpen() {
     .addItem('② 接続テスト', 'testConnection')
     .addItem('③ 承認メールを今すぐ送る', 'mailPending')
     .addItem('予定時刻を過ぎた承認済みを今すぐ投稿', 'postDue')
+    .addItem('数字（表示・いいね・コメント）を今すぐ集める', 'collectInsights')
     .addToUi();
 }
 
@@ -51,7 +54,10 @@ function setup() {
     sh.getRange('C:D').setWrap(true);
     sh.getRange('A:H').setVerticalAlignment('top');
   }
+  sh.getRange('G:G').setNumberFormat('@'); // 投稿IDは桁が多いので文字として持つ
   seedPosts_(sh);
+  statsSheet_();
+  dailySheet_();
 
   const p = props_();
   if (!p.getProperty('SECRET')) p.setProperty('SECRET', Utilities.getUuid().replace(/-/g, ''));
@@ -61,6 +67,7 @@ function setup() {
   ScriptApp.getProjectTriggers().forEach(t => ScriptApp.deleteTrigger(t));
   ScriptApp.newTrigger('postDue').timeBased().everyMinutes(5).create();
   ScriptApp.newTrigger('mailPending').timeBased().everyHours(1).create();
+  ScriptApp.newTrigger('collectInsights').timeBased().everyHours(3).create();
   ScriptApp.newTrigger('refreshToken').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).create();
 
   toast_('初期設定が終わりました。次は「プロジェクトの設定」でトークンを貼ってください');
@@ -200,6 +207,125 @@ function postDue() {
   }
 }
 
+/* ========== 数字を集める（3時間おき） ==========
+ * シート「実績」：投稿ごとの 投稿日時・本文・表示・いいね・コメント など（手で出した投稿も含む）
+ * シート「日次」：1日1行のフォロワー数
+ * 投稿から30日を過ぎたものは数字の更新を止める（最後の値が残る）
+ */
+const STATS = '実績';
+const STATS_HEAD = ['投稿ID', '投稿日時', '曜日', '時刻', '本文', '表示', 'いいね', 'コメント', 'リポスト', '引用', 'シェア',
+  'いいね率%', 'コメント率%', '24h前後の表示', '24h前後のいいね', '24h前後のコメント', '予約キー', 'URL', '最終更新'];
+const DAILY = '日次';
+const DAILY_HEAD = ['日付', 'フォロワー数', '前日比', 'その日の投稿数', '記録日時'];
+
+function collectInsights() {
+  try {
+    const me = call_('get', API + '/me?fields=username', null);
+    if (me.username !== EXPECT_USER) throw new Error('トークンのアカウントが @' + me.username + ' です（' + EXPECT_USER + ' ではない）');
+
+    const sh = statsSheet_();
+    const n = sh.getLastRow() - 1;
+    const rows = n > 0 ? sh.getRange(2, 1, n, STATS_HEAD.length).getValues() : [];
+    const idx = {};
+    rows.forEach((v, i) => idx[String(v[0])] = i);
+
+    const keyById = {};
+    rows_(sheet_()).forEach(r => { if (r.id) keyById[r.id] = r.key; });
+
+    const posts = call_('get', API + '/me/threads?fields=id,text,timestamp,permalink,is_reply&limit=100', null).data || [];
+    const now = Date.now();
+    const stamp = Utilities.formatDate(new Date(), TZ, 'yyyy/MM/dd HH:mm');
+    const today = Utilities.formatDate(new Date(), TZ, 'yyyy/MM/dd');
+    let todayCount = 0;
+
+    posts.forEach(p => {
+      if (p.is_reply) return; // ツリーの2投稿目は親の行にまとめない（親だけ記録）
+      const at = new Date(String(p.timestamp).replace(/([+-]\d\d)(\d\d)$/, '$1:$2'));
+      if (Utilities.formatDate(at, TZ, 'yyyy/MM/dd') === today) todayCount++;
+      const age = now - at.getTime();
+      const known = idx[p.id] !== undefined;
+      if (known && age > 30 * 864e5) return;
+
+      const m = metrics_(p.id);
+      const row = known ? rows[idx[p.id]] : new Array(STATS_HEAD.length).fill('');
+      const pct = (a, b) => b ? Math.round(a / b * 1000) / 10 : '';
+      row[0] = String(p.id);
+      row[1] = at;
+      row[2] = Utilities.formatDate(at, TZ, 'E');
+      row[3] = Utilities.formatDate(at, TZ, 'HH:mm');
+      row[4] = p.text || '';
+      row[5] = m.views; row[6] = m.likes; row[7] = m.replies; row[8] = m.reposts; row[9] = m.quotes; row[10] = m.shares;
+      row[11] = pct(m.likes, m.views);
+      row[12] = pct(m.replies, m.views);
+      if (row[13] === '' && age >= 24 * 3600e3) { row[13] = m.views; row[14] = m.likes; row[15] = m.replies; }
+      row[16] = keyById[p.id] || row[16] || '（手動）';
+      row[17] = p.permalink || '';
+      row[18] = stamp;
+      if (!known) { idx[p.id] = rows.length; rows.push(row); }
+    });
+
+    rows.sort((a, b) => (b[1] instanceof Date ? b[1].getTime() : 0) - (a[1] instanceof Date ? a[1].getTime() : 0));
+    if (n > 0) sh.getRange(2, 1, n, STATS_HEAD.length).clearContent();
+    if (rows.length) sh.getRange(2, 1, rows.length, STATS_HEAD.length).setValues(rows);
+
+    recordDaily_(today, todayCount, stamp);
+    props_().deleteProperty('LAST_STATS_ERR');
+  } catch (err) {
+    const p = props_();
+    if (p.getProperty('LAST_STATS_ERR') !== err.message) { // 同じエラーで何度もメールしない
+      p.setProperty('LAST_STATS_ERR', err.message);
+      notify_('【なぎ】数字の取得に失敗', err.message + '\n\n権限 threads_manage_insights があるトークンか確認してください。');
+    }
+    throw err;
+  }
+}
+
+function metrics_(id) {
+  const out = { views: 0, likes: 0, replies: 0, reposts: 0, quotes: 0, shares: 0 };
+  const res = call_('get', API + '/' + id + '/insights?metric=views,likes,replies,reposts,quotes,shares', null);
+  (res.data || []).forEach(d => {
+    const v = d.total_value ? d.total_value.value : (d.values && d.values.length ? d.values[d.values.length - 1].value : 0);
+    if (d.name in out) out[d.name] = Number(v) || 0;
+  });
+  return out;
+}
+
+function recordDaily_(today, todayCount, stamp) {
+  const res = call_('get', API + '/me/threads_insights?metric=followers_count', null);
+  const d = (res.data || [])[0] || {};
+  const followers = d.total_value ? d.total_value.value : (d.values && d.values.length ? d.values[0].value : '');
+  const sh = dailySheet_();
+  const last = sh.getLastRow();
+  const lastVals = last > 1 ? sh.getRange(last, 1, 1, DAILY_HEAD.length).getValues()[0] : null;
+  const lastDate = lastVals ? (lastVals[0] instanceof Date ? Utilities.formatDate(lastVals[0], TZ, 'yyyy/MM/dd') : String(lastVals[0])) : '';
+  if (lastDate === today) {
+    const prev = last > 2 ? sh.getRange(last - 1, 2).getValue() : '';
+    sh.getRange(last, 2, 1, 4).setValues([[followers, prev === '' ? '' : followers - prev, todayCount, stamp]]);
+  } else {
+    const prev = lastVals ? lastVals[1] : '';
+    sh.appendRow([today, followers, prev === '' ? '' : followers - prev, todayCount, stamp]);
+  }
+}
+
+function statsSheet_() {
+  const sh = makeSheet_(STATS, STATS_HEAD);
+  sh.getRange('A:A').setNumberFormat('@');
+  sh.getRange('B:B').setNumberFormat('yyyy/MM/dd HH:mm');
+  sh.setColumnWidth(5, 360);
+  return sh;
+}
+function dailySheet_() { return makeSheet_(DAILY, DAILY_HEAD); }
+function makeSheet_(name, head) {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+
 /* ========== トークンの延長（毎週月曜4時） ========== */
 function refreshToken() {
   const r = call_('get', 'https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token', null);
@@ -296,6 +422,7 @@ function rows_(sh) {
     text: String(v[2]),
     tree: String(v[3]).trim(),
     tag: String(v[4]).trim(),
+    id: String(v[6]).trim(),
     st: String(v[5]).trim(),
     memo: String(v[7]).trim(),
   })).filter(r => r.key && r.text);
