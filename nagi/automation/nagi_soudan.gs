@@ -14,8 +14,8 @@
 const TZ = 'Asia/Tokyo';
 const DRAFT_FOLDER_ID = '1D7cTvbu2kSCvZKDP2NV2S28He-R-y-AU'; // なぎ_相談_下書き
 const SHEET = '相談';
-const HEAD = ['ID', '受付日時', 'メール', 'ニックネーム', '区分', '相談内容', '状態', '至急', '下書き', '送信文', '送信日時', 'メモ'];
-const C = { ID: 1, AT: 2, MAIL: 3, NAME: 4, KIND: 5, BODY: 6, ST: 7, URG: 8, DRAFT: 9, SENT: 10, SENTAT: 11, MEMO: 12 };
+const HEAD = ['ID', '受付日時', 'メール', 'ニックネーム', '区分', '相談内容', '状態', '至急', '下書き', '送信文', '送信日時', 'メモ', '読んだ理由', 'なりたい姿', '紹介'];
+const C = { ID: 1, AT: 2, MAIL: 3, NAME: 4, KIND: 5, BODY: 6, ST: 7, URG: 8, DRAFT: 9, SENT: 10, SENTAT: 11, MEMO: 12, WHY: 13, GOAL: 14, SHARE: 15 };
 const NCOL = HEAD.length;
 const EARLY_DAYS = 7;     // 発売記念：最初の相談から7日間
 const NOTE_LIMIT = 20;    // 先着20名
@@ -68,6 +68,19 @@ function makeForm_() {
   f.addTextItem().setTitle('ニックネーム（本名でなくて大丈夫です）').setRequired(true);
   f.addTextItem().setTitle('合言葉（noteの特典ページに書いてあります）').setRequired(true);
   f.addParagraphTextItem().setTitle('ご相談内容').setRequired(true);
+  // 購入直後アンケート（資料タスク66：理由となりたい姿を本人の言葉で。任意）
+  f.addCheckboxItem().setTitle('このnoteを読もうと思った理由（任意・いくつでも）').setRequired(false).setChoiceValues([
+    '黙り込んでしまう自分を変えたかった',
+    '夫に当たりたくなかった',
+    '自分を責めるのをやめたかった',
+    '夫と普通に話せるようになりたかった',
+    '更年期のことを、誰かに分かってほしかった'
+  ]).showOtherOption(true);
+  f.addParagraphTextItem().setTitle('これから、どうなりたいですか（任意・一言で大丈夫です）').setRequired(false);
+  f.addMultipleChoiceItem().setTitle('いただいた声の紹介について（任意）').setRequired(false).setChoiceValues([
+    'お名前を出さずに、紹介してもいいです',
+    '紹介はしないでください'
+  ]);
   f.addCheckboxItem().setTitle('確認').setRequired(true).setChoiceValues([
     'お返事は、なぎが読んで送ります。下書きにAIの補助を使うことがあります',
     '病気の診断や治療についてのご相談には、お答えできません',
@@ -87,6 +100,9 @@ function onSubmit(e) {
     const name = String(a['ニックネーム（本名でなくて大丈夫です）'] || '').trim();
     const pass = String(a['合言葉（noteの特典ページに書いてあります）'] || '').trim();
     const body = String(a['ご相談内容'] || '').trim();
+    const why = [].concat(a['このnoteを読もうと思った理由（任意・いくつでも）'] || []).join('／');
+    const goal = String(a['これから、どうなりたいですか（任意・一言で大丈夫です）'] || '').trim();
+    const share = String(a['いただいた声の紹介について（任意）'] || '').trim();
 
     const p = PropertiesService.getScriptProperties();
     let kind = '合言葉ちがい';
@@ -100,7 +116,7 @@ function onSubmit(e) {
     const id = 'C' + ('0000' + (sh.getLastRow())).slice(-4);
     const now = new Date();
     const st = kind === '合言葉ちがい' ? '確認' : '下書き待ち';
-    sh.appendRow([id, now, mail, name, kind, body, st, urgent ? '至急' : '', '', '', '', memo]);
+    sh.appendRow([id, now, mail, name, kind, body, st, urgent ? '至急' : '', '', '', '', memo, why, goal, share]);
 
     if (kind !== '合言葉ちがい') sendReceipt_(mail, name);
     if (urgent || st === '確認' || memo) {
