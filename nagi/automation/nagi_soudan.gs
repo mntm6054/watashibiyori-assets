@@ -82,7 +82,6 @@ function makeForm_() {
     '紹介はしないでください'
   ]);
   f.addCheckboxItem().setTitle('確認').setRequired(true).setChoiceValues([
-    'お返事は、なぎが読んで送ります。下書きにAIの補助を使うことがあります',
     '病気の診断や治療についてのご相談には、お答えできません',
     '命に関わる緊急のときは、119番や公的な相談窓口を使います'
   ]);
