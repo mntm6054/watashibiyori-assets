@@ -27,7 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
-const VERSION_ = "22.3";
+const VERSION_ = "22.4";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -240,8 +240,10 @@ function skip_(id) {
 function recent_() {
   const t = postSheet_(), n = t.sh.getLastRow();
   if (n < 2) return { ok: true, rows: [] };
-  const v = t.sh.getRange(Math.max(2, n - 59), 1, Math.min(60, n - 1), 9).getValues();
-  return { ok: true, rows: v.map(function (r) { return { no: r[0], at: r[1], st: r[5], text: r[2], memo: r[8] }; }) };
+  // 最後の60行＋行の位置にかかわらず「7日前〜これから」の予定の行（古い番号を後の日に入れた場合も漏らさない）
+  const all = t.sh.getRange(2, 1, n - 1, 9).getValues(), from = Utilities.formatDate(new Date(Date.now() - 7 * 864e5), t.tz, "yyyy-MM-dd");
+  const rows = all.filter(function (r, i) { return i >= all.length - 60 || slotKey_(r[1], t.tz) >= from; });
+  return { ok: true, rows: rows.map(function (r) { return { no: r[0], at: slotKey_(r[1], t.tz) || r[1], st: r[5], text: r[2], memo: r[8] }; }) };
 }
 // 承認待ちの自動リライト案の本数（朝の報告で読み上げる）
 function draftCount_() {
