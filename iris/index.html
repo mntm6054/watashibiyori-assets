@@ -353,9 +353,8 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
           <h3>どの端末でも同じ使い方</h3>
           <ul>
             <li><b>話しかける</b>：マイクボタン（紫の枠の丸いボタン／右下の🎙）を押して話すだけ。PCはスペースキーでも始められます。</li>
-            <li><b>iPhone・iPad</b>：🎙を押すとキーボードが出ます → キーボードの<b>🎙（マイク）</b>を押して話す →「<b>送信</b>」を押すと、すぐ声で答えます。（iPhoneは画面側でマイクを使うと読み上げの音が消される仕組みのため、iPhone本体の音声入力を使います）</li>
-            <li><b>MacのSafari</b>：話し終わったら<b>もう一度クリック</b>。その瞬間に声で答えます。</li>
-            <li><b>Windows・Android（Chrome／Edge）</b>：話し終わると自動で答えます。もう一度タップすれば、待たずにすぐ答えます。</li>
+            <li><b>Mac・Windows・iPhone・Android 共通</b>：話し終わると自動で声で答えます。待たずに答えてほしい時は、もう一度タップ（PCはスペースキー）。</li>
+            <li><b>iPhoneで声が出ない時</b>：消音（サイレント）モードを確認してください。コントロールセンターのベルのマークに斜線が入っていたら消音です。</li>
             <li><b>アプリとして追加</b>：Windows・Mac（Chrome/Edge）はアドレスバー右の「インストール」、Mac（Safari）は「ファイル」→「Dockに追加」、iPhoneは共有ボタン →「ホーム画面に追加」、AndroidはChromeのメニュー →「ホーム画面に追加」。</li>
             <li><b>声の聞き取りが使えないとき</b>：端末の音声入力で話せます（Windows：Win＋H／Mac：fnキー2回／スマホ：キーボードのマイク）。</li>
             <li><b>おまけ：ハンズフリー</b>：Chrome・Edge（PC・Android）では、ボタンなしで「イリス」と呼ぶだけで反応するモードも使えます。</li>
@@ -687,14 +686,14 @@ const IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigat
 const SAFARI=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(UA);
 const CAN_ALWAYS=!!SR&&!IOS&&!SAFARI; // 常時待ち受けはChrome/Edge系のみ安定
 // Safari（iPhone・Mac）はタップした瞬間しか声を出せないため、「もう一度タップ／指を離す」で答える
-const NEED_TAP=IOS||SAFARI;
+const NEED_TAP=false; // 消音モード対策で自動の読み上げも聞こえるため、全端末で「話し終わると自動で回答」に統一
 let rec=null,always=false,active=false,paused=false,hotUntil=0,oneShot=false;
 function setOrb(){
   const o=$("#orb"),f=$("#fab");if(f){f.classList.toggle("listen",active&&!speaking);f.classList.toggle("speak",speaking)}o.classList.toggle("speak",speaking);o.classList.toggle("listen",active&&!speaking);o.classList.toggle("hot",Date.now()<hotUntil&&!speaking);
   $("#liveDot").classList.toggle("live",always);$("#liveTxt").textContent=always?"ハンズフリー中「イリス」と呼んでください":active?"聞いています":"待機中";
   $("#micBtn span").textContent=always?"ハンズフリーをOFF":"ハンズフリーをON";
   o.classList.toggle("ready",!!heardText);if(f)f.classList.toggle("ready",!!heardText);
-  $("#status").textContent=heardText&&!speaking?"👆 もう一度タップすると、すぐ声で答えます（押したまま話した時は指を離す）":fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?(NEED_TAP?"聞いています…話し終わったら、もう一度タップ":"聞いています…"):IOS?"🎙を押す → キーボードの🎙で話す →「送信」で、すぐ声で答えます。":"マイクボタン（丸いボタン・右下🎙"+(/Android/.test(UA)?"":"・スペースキー")+"）を押して話しかけてください。";
+  $("#status").textContent=heardText&&!speaking?"👆 もう一度タップすると、すぐ声で答えます（押したまま話した時は指を離す）":fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?"聞いています…（もう一度タップすると、すぐ答えます）":"マイクボタン（丸いボタン・右下🎙"+(IOS||/Android/.test(UA)?"":"・スペースキー")+"）を押して話しかけてください。";
   if(fbMsg&&!active&&!speaking)$("#status").insertAdjacentHTML("beforeend",' <a href="#" onclick="openTrouble(fbLinkIdx());return false" style="color:var(--plum);font-weight:700">くわしい方法 ›</a>');
 }
 function hot(ms,tap){hotUntil=Date.now()+ms;setOrb();if(!always&&!active&&(tap||CAN_ALWAYS))startRec(true);setTimeout(setOrb,ms+50)}
@@ -773,10 +772,10 @@ document.addEventListener("click",e=>{
 });
 // ---- 押して話す：タップで開始→もう一度タップで回答／押したまま話して離すと回答 ----
 // iPhone：画面でマイクを使うと読み上げの音が消されるため、キーボードの音声入力（iPhone本体の機能）で話してもらう
-const IOS_DICT=IOS;
+const IOS_DICT=false; // 原因は消音モードだったため、iPhoneも画面のマイクで話せる形に戻す
 function startDictation(){const i=$("#askIn");i.value="";i.placeholder="キーボードの🎙を押して話してください";i.focus();i.scrollIntoView({behavior:"smooth",block:"center"});
   fbLink=0;fbMsg="⌨️ キーボードの🎙（マイク）を押して話し、「送信」を押すと、すぐ声で答えます。";setOrb()}
-function startListening(){if(synth)synth.cancel();speaking=false;heardText="";if(!always&&active){try{rec.abort()}catch(e){}active=false}fbMsg="";$("#sayBtn").classList.remove("pulse");if(IOS)playSilent();hot(9000,true)}
+function startListening(){if(synth)synth.cancel();speaking=false;heardText="";if(!always&&active){try{rec.abort()}catch(e){}active=false}fbMsg="";$("#sayBtn").classList.remove("pulse");if(IOS){keepAudioOn();setTimeout(keepAudioOff,300)}hot(9000,true)} // タップの瞬間に無音再生を許可しておき、答える時に再び流す
 function answerNow(){ // タップ（ユーザー操作）の瞬間に集計して読み上げる
   const text=heardText||(rec&&active&&rec.getText?rec.getText():"");
   heardText="";if(rec&&rec.cancelPending)rec.cancelPending();if(rec&&active){try{rec.abort()}catch(e){}active=false}hotUntil=0;
