@@ -1,16 +1,14 @@
-const KEY = "iris-0000";   // ← ★ここの iris-0000 を好きな合言葉に変える（半角英数字）
-const SHEET_ID = "";        // （空でOK）スプレッドシートの「拡張機能」から開いていない場合だけ、シートURLの /d/ と /edit の間の文字を入れる
-const WRITE_SHEET = "データ"; // 声で記録した数字を書き込むシート名
-const TTS_KEY = "";         // ← ★自動で声を返すための Google Cloud の APIキー（設定方法はイリスの「困った時は…」）
-const TTS_VOICE = "ja-JP-Neural2-B"; // イリスの声（女性）。男性にするなら ja-JP-Neural2-C
-
 /**
  * イリス ⇔ Googleスプレッドシート 連携スクリプト
+ *
+ * ファイルは2つ：
+ *   ・設定.gs … 合言葉・キーなど「自分の値」（一度入れたら、更新のときも触らない）
+ *   ・Code.gs … このファイル。イリスの更新のときは、ここだけ全部貼り替える
  *
  * 使い方（5分）
  *  1. 連携したいスプレッドシートを開く →「拡張機能」→「Apps Script」
  *  2. 最初から入っている文字を全部消して、このファイルの中身を貼り付け
- *  3. 1行目の KEY を好きな合言葉に変える（イリスの設定画面にも同じ言葉を入れます）
+ *  3. 左の「ファイル」の＋ →「スクリプト」→ 名前「設定」で作り、設定.gs の中身を貼って KEY などを入れる
  *  4. 右上「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」
  *       次のユーザーとして実行：自分 ／ アクセスできるユーザー：全員
  *  5. 出てきた「ウェブアプリのURL（…/exec）」をイリスの「設定・連携」に貼り付けて「接続テスト」
@@ -23,22 +21,42 @@ const TTS_VOICE = "ja-JP-Neural2-B"; // イリスの声（女性）。男性に�
  *     （かっこの中は単位。なくても大丈夫です）
  *
  * イリスに声で記録した数字は「データ」シート（A の形）に1行ずつ追加されます。
+ *
+ * SNSの数字（設定.gs の SNS_SHEETS）… 別のスプレッドシートの「実績」「日次」タブを読みます
+ *   実績：1行目に 投稿日時 | 本文 | 表示 | いいね | コメント（列の順番は自由・名前で探します）
+ *   日次：1行目に 日付 | フォロワー数
  */
+// 設定.gs に無い項目は初期値で動く
+function cfg_(name, def) {
+  const c = {
+    KEY: typeof KEY !== "undefined" ? KEY : undefined,
+    SHEET_ID: typeof SHEET_ID !== "undefined" ? SHEET_ID : undefined,
+    WRITE_SHEET: typeof WRITE_SHEET !== "undefined" ? WRITE_SHEET : undefined,
+    TTS_KEY: typeof TTS_KEY !== "undefined" ? TTS_KEY : undefined,
+    TTS_VOICE: typeof TTS_VOICE !== "undefined" ? TTS_VOICE : undefined,
+    SNS_SHEETS: typeof SNS_SHEETS !== "undefined" ? SNS_SHEETS : undefined
+  };
+  return c[name] === undefined ? def : c[name];
+}
 
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (KEY && p.key !== KEY) return out_({ ok: false, error: "合言葉（キー）が違います" });
+  if (!cfg_("KEY", "")) return out_({ ok: false, error: "設定.gs（合言葉 KEY）がありません。Apps Script に「設定」ファイルを作ってください" });
+  if (p.key !== cfg_("KEY", "")) return out_({ ok: false, error: "合言葉（キー）が違います" });
   try {
     if (p.a === "add") return out_(add_(p));
     if (p.a === "tts") return out_(tts_(p.text));
     const items = readAll_();
+    const sns = readSns_();
+    const all = items.concat(sns.items);
+    const tts = !!cfg_("TTS_KEY", "");
     if (p.a === "ping") {
       const cats = {};
-      items.forEach(function (r) { cats[r.category] = 1; });
-      return out_({ ok: true, count: items.length, categories: Object.keys(cats), name: book_().getName(), tts: !!TTS_KEY });
+      all.forEach(function (r) { cats[r.category] = 1; });
+      return out_({ ok: true, count: all.length, categories: Object.keys(cats), name: book_().getName(), tts: tts, sns: sns.errors });
     }
-    return out_({ ok: true, items: items, tts: !!TTS_KEY });
+    return out_({ ok: true, items: all, posts: sns.posts, tts: tts, sns: sns.errors });
   } catch (err) {
     return out_({ ok: false, error: String(err) });
   }
@@ -46,9 +64,10 @@ function doGet(e) {
 
 function add_(p) {
   const ss = book_();
-  let sh = ss.getSheetByName(WRITE_SHEET);
+  const WS = cfg_("WRITE_SHEET", "データ");
+  let sh = ss.getSheetByName(WS);
   if (!sh) {
-    sh = ss.insertSheet(WRITE_SHEET);
+    sh = ss.insertSheet(WS);
     sh.appendRow(["日付", "項目", "数値", "単位", "出どころ"]);
   }
   const v = Number(p.value);
@@ -94,7 +113,7 @@ function toDate_(x, tz) {
   return m ? m[1] + "-" + ("0" + m[2]).slice(-2) + "-" + ("0" + m[3]).slice(-2) : null;
 }
 function toNum_(x) {
-  if (x === "" || x === null) return null;
+  if (x === "" || x == null) return null;
   const n = typeof x === "number" ? x : Number(String(x).replace(/[^0-9.\-]/g, ""));
   return isNaN(n) ? null : n;
 }
@@ -102,24 +121,63 @@ function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 function book_() {
-  return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActive();
+  const id = cfg_("SHEET_ID", "");
+  return id ? SpreadsheetApp.openById(id) : SpreadsheetApp.getActive();
 }
 
 // 答えの文章を音声ファイル（MP3）にする：同じ文章は6時間覚えておき、2回目からすぐ返す
 function tts_(text) {
-  if (!TTS_KEY) return { ok: false, error: "TTS_KEY が未設定です" };
+  const tk = cfg_("TTS_KEY", ""), tv = cfg_("TTS_VOICE", "ja-JP-Neural2-B");
+  if (!tk) return { ok: false, error: "TTS_KEY が未設定です" };
   text = String(text || "").slice(0, 600);
   if (!text) return { ok: false, error: "文章がありません" };
   const cache = CacheService.getScriptCache();
-  const id = "tts_" + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, TTS_VOICE + text, Utilities.Charset.UTF_8));
+  const id = "tts_" + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, tv + text, Utilities.Charset.UTF_8));
   const hit = cache.get(id);
   if (hit) return { ok: true, audio: hit, cached: true };
-  const res = UrlFetchApp.fetch("https://texttospeech.googleapis.com/v1/text:synthesize?key=" + encodeURIComponent(TTS_KEY), {
+  const res = UrlFetchApp.fetch("https://texttospeech.googleapis.com/v1/text:synthesize?key=" + encodeURIComponent(tk), {
     method: "post", contentType: "application/json", muteHttpExceptions: true,
-    payload: JSON.stringify({ input: { text: text }, voice: { languageCode: "ja-JP", name: TTS_VOICE }, audioConfig: { audioEncoding: "MP3", speakingRate: 1.1 } })
+    payload: JSON.stringify({ input: { text: text }, voice: { languageCode: "ja-JP", name: tv }, audioConfig: { audioEncoding: "MP3", speakingRate: 1.1 } })
   });
   const j = JSON.parse(res.getContentText() || "{}");
   if (!j.audioContent) return { ok: false, error: (j.error && j.error.message) || "音声を作れませんでした" };
   if (j.audioContent.length < 100000) cache.put(id, j.audioContent, 21600);
   return { ok: true, audio: j.audioContent };
+}
+
+// SNSの数字を読む（なぎ_数字記録 など）：投稿ごとの表示・いいね・コメントと、日ごとのフォロワー数
+function readSns_() {
+  const list = cfg_("SNS_SHEETS", []), tz = Session.getScriptTimeZone() || "Asia/Tokyo";
+  const res = { items: [], posts: [], errors: [] };
+  list.forEach(function (s) {
+    try {
+      const ss = SpreadsheetApp.openById(s.id), nm = s.name;
+      const col = function (head, re) { for (let i = 0; i < head.length; i++) if (re.test(String(head[i]))) return i; return -1; };
+      const jt = ss.getSheetByName("実績");
+      if (jt && jt.getLastRow() > 1) {
+        const v = jt.getDataRange().getValues(), h = v[0];
+        const cD = col(h, /^投稿日時|^日時|^日付/), cB = col(h, /^本文/), cV = col(h, /^表示$/), cL = col(h, /^いいね$/), cC = col(h, /^コメント$/), cN = col(h, /管理番号/);
+        for (let i = 1; i < v.length; i++) {
+          const raw = v[i][cD], date = toDate_(raw, tz);
+          if (!date) continue;
+          const time = raw instanceof Date ? Utilities.formatDate(raw, tz, "HH:mm") : ((String(raw).match(/(\d{1,2}:\d{2})/) || [])[1] || "");
+          const views = toNum_(v[i][cV]), likes = toNum_(v[i][cL]), cm = toNum_(v[i][cC]);
+          res.items.push({ date: date, category: nm + "の投稿数", value: 1, unit: "本", src: nm });
+          if (views !== null) res.items.push({ date: date, category: nm + "の表示", value: views, unit: "回", src: nm });
+          if (likes !== null) res.items.push({ date: date, category: nm + "のいいね", value: likes, unit: "件", src: nm });
+          if (cm !== null) res.items.push({ date: date, category: nm + "のコメント", value: cm, unit: "件", src: nm });
+          res.posts.push({ acct: nm, date: date, time: time, no: cN >= 0 ? String(v[i][cN]) : "", head: String(v[i][cB] || "").split(/\n/)[0].slice(0, 60), views: views, likes: likes, comments: cm });
+        }
+      }
+      const dt = ss.getSheetByName("日次");
+      if (dt && dt.getLastRow() > 1) {
+        const v = dt.getDataRange().getValues(), h = v[0], cD = col(h, /^日付/), cF = col(h, /フォロワー/);
+        for (let i = 1; i < v.length; i++) {
+          const date = toDate_(v[i][cD], tz), f = toNum_(v[i][cF]);
+          if (date && f !== null) res.items.push({ date: date, category: nm + "のフォロワー", value: f, unit: "人", src: nm, last: true });
+        }
+      }
+    } catch (e) { res.errors.push(s.name + "：" + String(e)); }
+  });
+  return res;
 }
