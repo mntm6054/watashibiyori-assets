@@ -289,6 +289,9 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
           <div><label>話す速さ：<span id="rateV"></span></label><input id="sRate" type="range" min="0.7" max="1.5" step="0.05"></div>
           <div><label>呼びかけの言葉（聞き間違い対策・カンマ区切り）</label><input id="sWake"></div>
           <div class="row"><button class="btn sm ghost" id="testVoice">声をテスト</button></div>
+          <div><label>動作ログ（声が出ない時の調査用：この画面を撮って送ってください）</label>
+            <pre id="dbg" style="background:#2e2a2b;color:#f3ece9;border-radius:10px;padding:10px;font-size:11px;line-height:1.5;max-height:260px;overflow:auto;white-space:pre-wrap;margin:0">（まだ記録はありません）</pre>
+            <div class="row" style="margin-top:6px"><button class="btn sm ghost" id="dbgClear" type="button">ログを消す</button></div></div>
         </div>
       </section>
 
@@ -572,6 +575,8 @@ function loadVoices(){voices=(synth?synth.getVoices():[]).filter(v=>/ja/i.test(v
   if(!cfg.voice&&voices.length){const pref=voices.find(v=>/Nanami|Kyoko|Google 日本語|Haruka|Ayumi|O-ren/i.test(v.name))||voices[0];cfg.voice=pref.name;sel.value=pref.name}}
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const DBG=[];const D=m=>{const d=new Date();DBG.push(`${pad(d.getMinutes())}:${pad(d.getSeconds())}.${String(d.getMilliseconds()).padStart(3,"0").slice(0,1)} ${m}`);if(DBG.length>60)DBG.shift();const el=document.getElementById("dbg");if(el)el.textContent=DBG.join("\n")};
+const S_=()=>window.speechSynthesis?`話中=${speechSynthesis.speaking?"○":"×"} 待ち=${speechSynthesis.pending?"○":"×"} 停止中=${speechSynthesis.paused?"○":"×"}`:"読み上げ機能なし";
 // iPhone対策④：無音の音を鳴らして、録音の状態から再生の状態へ切り替える
 const silentEl=(()=>{const n=2400,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
@@ -583,8 +588,9 @@ async function speak(text,tapped){
   const my=++speakSeq;
   speaking=true;setOrb();pauseRec();
   // iPhone対策①：止める命令の直後に話させると無音になるので、必要な時だけ止めて少し待つ
-  if(tapped){ // ボタンを押した時：その場ですぐ話す（iPhoneで確実に声が出る）
-    synth.cancel();
+  D(`読み上げ依頼（${tapped?"タップの瞬間":"自動"}） ${S_()} 文字数=${text.length}`);
+  if(tapped){ // ボタンを押した時：その場ですぐ話す
+    if(synth.speaking||synth.pending){synth.cancel();D("前の読み上げを中止")}
   }else{
     if(synth.speaking||synth.pending){synth.cancel();await wait(150)}
     // iPhone対策②：マイクの聞き取りが完全に終わるまで待ち、録音状態が切り替わる時間をおく
@@ -596,11 +602,12 @@ async function speak(text,tapped){
   const chunks=text.match(/[^。！？]+[。！？]?/g)||[text];let started=false;
   const mkU=c=>{const u=new SpeechSynthesisUtterance(c);u.lang="ja-JP";u.rate=cfg.rate;u.pitch=1.08;u.volume=1;
     // iPhone対策③：自分で選んだ声だけ使う（自動で選んだ声が使えないと無音になるため）
-    const v=voices.find(v=>v.name===cfg.voice);if(v&&(cfg.voiceManual||!IOS))u.voice=v;u.onstart=()=>{started=true};return u};
+    const v=voices.find(v=>v.name===cfg.voice);if(v&&(cfg.voiceManual||!IOS))u.voice=v;u.onstart=()=>{started=true};
+    u.addEventListener("start",()=>D("▶ 開始："+c.slice(0,10)));u.addEventListener("end",()=>D("■ 終了："+c.slice(0,10)));u.addEventListener("error",e=>D("✖ エラー("+e.error+")："+c.slice(0,10)));u.__voice=u.voice?u.voice.name:"標準";return u};
   if(tapped){ // タップの瞬間に全文をまとめて予約（iPhoneはこの瞬間しか声を許さない）
     const us=chunks.map(mkU);
     await new Promise(res=>{const last=us[us.length-1];const t=setTimeout(res,1500+text.length*260/cfg.rate);
-      last.onend=last.onerror=()=>{clearTimeout(t);res()};us.forEach(u=>synth.speak(u))});
+      last.onend=last.onerror=()=>{clearTimeout(t);res()};us.forEach(u=>synth.speak(u));D(`予約完了 ${us.length}文 声=${us[0].__voice} ${S_()}`);setTimeout(()=>D("0.5秒後 "+S_()),500);setTimeout(()=>D("2秒後 "+S_()),2000)});
   }else for(const c of chunks){
     if(my!==speakSeq)return;
     await new Promise(res=>{
@@ -788,9 +795,9 @@ $("#faqQ").oninput=e=>{const q=e.target.value.trim();$$("#faq details").forEach(
 const openTrouble=i=>{$('.nav[data-view="trouble"]').click();if(i!=null){const d=$$("#faq details")[i];d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})}};
 window.openTrouble=openTrouble;window.fbLinkIdx=()=>fbLink;
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();if(heardText||(active&&!always))answerNow();else startListening()}});
-$("#askForm").onsubmit=e=>{e.preventDefault();const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";fbMsg="";
+$("#askForm").onsubmit=e=>{e.preventDefault();D("送信ボタン");const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";fbMsg="";
   gestureNow=true;try{handle(hasWake(v)?v:"イリス "+v,true)}finally{gestureNow=false} // 送信を押した瞬間に読み上げ
-  if(IOS)$("#askIn").blur()};
+  };
 $("#replay").onclick=()=>speak($("#ansSay").textContent,true);
 $("#sayBtn").onclick=()=>{$("#sayBtn").classList.remove("pulse");speak(lastSpeech,true)};
 $("#clearSample").onclick=()=>{rows=rows.filter(r=>r.src!=="見本");save()};
@@ -822,6 +829,8 @@ $("#sSync").onclick=()=>{cfg.url=$("#sUrl").value.trim();cfg.key=$("#sKey").valu
 $("#sVoice").onchange=e=>{cfg.voice=e.target.value;cfg.voiceManual=true;saveCfg()};
 $("#sRate").oninput=e=>{cfg.rate=Number(e.target.value);$("#rateV").textContent=cfg.rate;saveCfg()};
 $("#sWake").onchange=e=>{cfg.wake=e.target.value||"イリス";saveCfg()};
+$("#dbgClear").onclick=()=>{DBG.length=0;D("ログを消しました")};
+document.addEventListener("visibilitychange",()=>D("画面 "+(document.hidden?"非表示":"表示")));
 $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計のことなら、いつでも聞いてくださいね。",true);
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
@@ -835,7 +844,7 @@ if(!CAN_ALWAYS)$("#micBtn").style.display="none";
   else if(SAFARI&&!IOS&&!standalone)t="メニューの「ファイル」→「Dockに追加」で、アプリとして使えます。";
   if(t){$("#envTxt").textContent=t;$("#envBanner").style.display="flex"}})();
 // iOSは最初のタップで音声を有効化
-let unlocked=false;const unlock=()=>{if(unlocked||!synth)return;unlocked=true;const u=new SpeechSynthesisUtterance("あ");u.volume=0;u.rate=2;synth.speak(u)};
+let unlocked=false;const unlock=()=>{if(unlocked||!synth)return;unlocked=true;D("初回タップ：読み上げの準備");const u=new SpeechSynthesisUtterance("あ");u.volume=0;u.rate=2;synth.speak(u)};
 ["touchend","click"].forEach(ev=>document.addEventListener(ev,unlock,{once:true,capture:true}));
 // アプリとして追加（Chrome/Edge/Android）
 let deferred=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#installBtn").style.display="";$("#envTxt").textContent=$("#envTxt").textContent||"イリスをアプリとして追加すると、ワンタップで呼び出せます。";$("#envBanner").style.display="flex"});
