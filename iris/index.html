@@ -242,8 +242,20 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
       <section class="view" id="v-settings">
         <h1>設定・連携</h1><div class="lead">声・外部データの設定です。この端末のブラウザにだけ保存されます。</div>
         <div class="card set" style="margin-top:18px">
-          <div><label>外部データURL（任意）：Googleスプレッドシートの「ウェブに公開（CSV）」URL、またはJSONを返すURL</label><input id="sUrl" placeholder="https://docs.google.com/spreadsheets/d/e/.../pub?output=csv"><div class="note">質問のたびに最新を読み込みます。CSVの形は「集計データ」と同じ（日付,項目,数値,単位）。JSONは <code>[{"date":"2026-12-01","category":"売上","value":12000,"unit":"円"}]</code></div></div>
-          <div class="row"><button class="btn sm" id="sSync">今すぐ読み込む</button><span class="note" id="syncMsg"></span></div>
+          <div><h3 style="margin:0 0 6px">Googleスプレッドシート連携</h3>
+            <ol class="note" style="font-size:12px;line-height:1.9;padding-left:18px;margin:0">
+              <li>連携したいスプレッドシートを開く →「拡張機能」→「Apps Script」</li>
+              <li>中身を全部消して、下のボタンでコピーした連携スクリプトを貼り付け → 保存</li>
+              <li>スクリプト2行目の <code>KEY</code> を好きな合言葉に変える</li>
+              <li>「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」／実行：自分／アクセス：全員 →「デプロイ」（初回は「許可」を押す）</li>
+              <li>表示された「ウェブアプリのURL」と合言葉を下に入れて「接続テスト」</li>
+            </ol>
+            <div class="row" style="margin-top:8px"><button class="btn sm ghost" id="copyGas" type="button">連携スクリプトをコピー</button><a class="btn sm ghost" href="gas/Code.gs" target="_blank" style="text-decoration:none">スクリプトを表示</a></div>
+            <div class="note" style="margin-top:6px">シートは「日付｜項目｜数値｜単位」の縦の形でも、「日付｜売上(円)｜問い合わせ(件)…」の横の形でも読めます。声で記録した数字は「データ」シートに自動で書き込まれます。</div></div>
+          <div><label>ウェブアプリのURL（…/exec）または 公開CSVのURL</label><input id="sUrl" placeholder="https://script.google.com/macros/s/xxxx/exec"></div>
+          <div><label>合言葉（スクリプトの KEY と同じ言葉）</label><input id="sKey" placeholder="iris-0000" autocomplete="off"></div>
+          <div class="row"><button class="btn sm" id="sTest" type="button">接続テスト</button><button class="btn sm ghost" id="sSync" type="button">今すぐ読み込む</button><button class="btn sm ghost" id="sOff" type="button">連携を解除</button></div>
+          <div class="note" id="syncMsg" style="font-size:12.5px"></div>
           <div><label>イリスの声</label><select id="sVoice"></select></div>
           <div><label>話す速さ：<span id="rateV"></span></label><input id="sRate" type="range" min="0.7" max="1.5" step="0.05"></div>
           <div><label>呼びかけの言葉（聞き間違い対策・カンマ区切り）</label><input id="sWake"></div>
@@ -438,13 +450,34 @@ function parseCSV(text,src){
     out.push({date:`${m[1]}-${pad(m[2])}-${pad(m[3])}`,category:c[1],value:v,unit:c[3]||"",src});
   });return out;
 }
+const isGAS=()=>/script\.google(usercontent)?\.com/.test(cfg.url);
+const gasURL=q=>cfg.url+(cfg.url.includes("?")?"&":"?")+new URLSearchParams(Object.assign({},q,{key:cfg.key||"",t:Date.now()}));
+const syncMsg=t=>{const el=$("#syncMsg");if(el)el.textContent=t};
 async function sync(quiet){
-  if(!cfg.url){remote=[];return true}
-  try{const r=await fetch(cfg.url,{cache:"no-store"});const t=await r.text();
-    let data;try{const j=JSON.parse(t);data=(Array.isArray(j)?j:j.items||j.rows||[]).map(x=>({date:String(x.date).slice(0,10).replace(/\//g,"-"),category:x.category||x.item||x.項目,value:Number(x.value??x.数値),unit:x.unit||x.単位||"",src:"外部"})).filter(x=>x.category&&!isNaN(x.value))}
-    catch(e){data=parseCSV(t,"外部")}
-    remote=data;if(!quiet)$("#syncMsg").textContent=`${data.length}件 読み込みました（${new Date().toLocaleTimeString("ja-JP")}）`;render();return true}
-  catch(e){if(!quiet)$("#syncMsg").textContent="読み込めませんでした。URLと公開設定を確認してください。";return false}
+  if(!cfg.url){remote=[];render();return true}
+  try{
+    let data;
+    if(isGAS()){
+      const j=await (await fetch(gasURL({a:"list"}),{cache:"no-store"})).json();
+      if(!j.ok)throw new Error(j.error||"エラー");
+      data=j.items.map(x=>Object.assign(x,{src:"シート"}));
+    }else{
+      const t=await (await fetch(cfg.url,{cache:"no-store"})).text();
+      try{const j=JSON.parse(t);data=(Array.isArray(j)?j:j.items||j.rows||[]).map(x=>({date:String(x.date).slice(0,10).replace(/\//g,"-"),category:x.category||x.item||x.項目,value:Number(x.value??x.数値),unit:x.unit||x.単位||"",src:"外部"})).filter(x=>x.category&&!isNaN(x.value))}
+      catch(e){data=parseCSV(t,"外部")}
+    }
+    remote=data;lastSync=Date.now();if(!quiet)syncMsg(`✅ ${data.length}件 読み込みました（${new Date().toLocaleTimeString("ja-JP")}）`);render();return true}
+  catch(e){if(!quiet)syncMsg("⚠ 読み込めませんでした："+(e.message||"")+"（URL・合言葉・デプロイの「アクセス：全員」を確認してください）");return false}
+}
+let lastSync=0;
+// 記録：シート連携中はシートへ書き込み、失敗したらこの端末に保存
+async function addRecord(r){
+  if(isGAS()){
+    remote.push(Object.assign({},r,{src:"シート"}));render();
+    try{const j=await (await fetch(gasURL({a:"add",date:r.date,category:r.category,value:r.value,unit:r.unit||"",src:r.src||"イリス"}),{cache:"no-store"})).json();if(!j.ok)throw new Error(j.error);return true}
+    catch(e){remote.pop();rows.push(r);save();log("ai","シートに書き込めなかったので、この端末に保存しました。");return false}
+  }
+  rows.push(r);save();return true;
 }
 
 /* ---------- speech out ---------- */
@@ -479,14 +512,14 @@ async function handle(raw){
   log("me",raw);
   if(/^(止めて|とめて|ストップ|静かに|黙って)|(話|喋|しゃべ)?るの(を)?(止|と)めて|ストップして/.test(t)&&!/まとめ/.test(t)){synth&&synth.cancel();const r="はい、止めますね。";log("ai",r);return speak(r)}
   if(/ありがとう|サンキュー|助かった/.test(t)){const r="どういたしまして。いつでも呼んでくださいね。";log("ai",r);return speak(r)}
-  if(cfg.url)await sync(true);
+  if(cfg.url&&Date.now()-lastSync>20000)await sync(true);
 
   // record
   if(/記録|追加|つけて|付けて|入れて|登録して|メモして/.test(t)&&!/集計|結果/.test(t)){
     const cat=matchCat(t);const v=findAmount(t.replace(/(\d{1,2})月(\d{1,2})日/,""));
     if(!cat||v==null){const r=!cat?"どの項目に記録するか、聞き取れませんでした。たとえば『売上 3000円 記録して』のように話してください。":"数字が聞き取れませんでした。もう一度お願いします。";log("ai",r);return speak(r)}
     const d=new Date();if(/昨日|きのう/.test(t))d.setDate(d.getDate()-1);if(/一昨日|おととい/.test(t))d.setDate(d.getDate()-2);
-    const unit=cats().get(cat)||"";rows.push({date:ymd(d),category:cat,value:v,unit,src:"声"});save();
+    const unit=cats().get(cat)||"";await addRecord({date:ymd(d),category:cat,value:v,unit,src:"声"});
     const r=`${/昨日|きのう/.test(t)?"昨日":/一昨日|おととい/.test(t)?"おととい":"今日"}の${cat}に、${sayNum(v,unit)}を記録しました。`;log("ai",r);return speak(r)}
 
   // list
@@ -568,7 +601,7 @@ $("#micBtn").onclick=()=>{if(!CAN_ALWAYS&&!always){const r=SR?"この端末で�
 $("#askForm").onsubmit=e=>{e.preventDefault();const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";handle(hasWake(v)?v:"イリス "+v)};
 $("#replay").onclick=()=>speak($("#ansSay").textContent);
 $("#clearSample").onclick=()=>{rows=rows.filter(r=>r.src!=="見本");save()};
-$("#addForm").onsubmit=e=>{e.preventDefault();rows.push({date:$("#fDate").value,category:$("#fCat").value.trim(),value:Number($("#fVal").value),unit:$("#fUnit").value.trim()||cats().get($("#fCat").value.trim())||"",src:"手入力"});$("#fVal").value="";save()};
+$("#addForm").onsubmit=e=>{e.preventDefault();addRecord({date:$("#fDate").value,category:$("#fCat").value.trim(),value:Number($("#fVal").value),unit:$("#fUnit").value.trim()||cats().get($("#fCat").value.trim())||"",src:"手入力"});$("#fVal").value=""};
 $("#fCat").oninput=()=>{const u=cats().get($("#fCat").value.trim());if(u!=null)$("#fUnit").value=u};
 $("#fDate").value=ymd(new Date());
 $("#csvIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;const add=parseCSV(await f.text(),"CSV");rows=rows.concat(add);save();alert(add.length+"件 読み込みました");e.target.value=""};
@@ -578,7 +611,21 @@ $("#wipe").onclick=()=>{if(confirm("この端末に保存したデータをす�
 const saveCfg=()=>LS.set("cfg",cfg);
 $("#sUrl").value=cfg.url;$("#sRate").value=cfg.rate;$("#rateV").textContent=cfg.rate;$("#sWake").value=cfg.wake;
 $("#sUrl").onchange=e=>{cfg.url=e.target.value.trim();saveCfg()};
-$("#sSync").onclick=()=>{cfg.url=$("#sUrl").value.trim();saveCfg();sync(false)};
+$("#sKey").value=cfg.key||"";$("#sKey").onchange=e=>{cfg.key=e.target.value.trim();saveCfg()};
+$("#sTest").onclick=async()=>{cfg.url=$("#sUrl").value.trim();cfg.key=$("#sKey").value.trim();saveCfg();
+  if(!cfg.url)return syncMsg("URLを入れてください。");syncMsg("接続しています…");
+  if(!isGAS())return sync(false);
+  try{const j=await (await fetch(gasURL({a:"ping"}),{cache:"no-store"})).json();
+    if(!j.ok)return syncMsg("⚠ "+j.error);
+    syncMsg(`✅ 接続できました：「${j.name}」${j.count}件／項目：${j.categories.join("、")||"（まだありません）"}`);
+    await sync(true);
+    if(rows.some(r=>r.src==="見本")&&confirm("シートとつながりました。見本データを消しますか？")){rows=rows.filter(r=>r.src!=="見本");save()}
+    speak("スプレッドシートとつながりました。");
+  }catch(e){syncMsg("⚠ つながりませんでした。デプロイの「アクセスできるユーザー」が「全員」になっているか、URLが …/exec で終わっているか確認してください。")}};
+$("#sOff").onclick=()=>{cfg.url="";cfg.key="";$("#sUrl").value="";$("#sKey").value="";saveCfg();remote=[];render();syncMsg("連携を解除しました。")};
+$("#copyGas").onclick=async()=>{try{const t=await (await fetch("gas/Code.gs")).text();await navigator.clipboard.writeText(t);syncMsg("📋 連携スクリプトをコピーしました。Apps Scriptに貼り付けてください。")}catch(e){window.open("gas/Code.gs")}};
+setInterval(()=>{if(cfg.url&&!document.hidden)sync(true)},5*60*1000);
+$("#sSync").onclick=()=>{cfg.url=$("#sUrl").value.trim();cfg.key=$("#sKey").value.trim();saveCfg();sync(false)};
 $("#sVoice").onchange=e=>{cfg.voice=e.target.value;saveCfg()};
 $("#sRate").oninput=e=>{cfg.rate=Number(e.target.value);$("#rateV").textContent=cfg.rate;saveCfg()};
 $("#sWake").onchange=e=>{cfg.wake=e.target.value||"イリス";saveCfg()};
