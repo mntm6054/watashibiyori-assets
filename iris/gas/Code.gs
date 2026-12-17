@@ -27,7 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
-const VERSION_ = "22.1";
+const VERSION_ = "22.2";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -49,6 +49,7 @@ function doGet(e) {
     if (p.a === "add") return out_(add_(p));
     if (p.a === "tts") return out_(tts_(p.text));
     if (p.a === "draft") return out_(draft_(p));
+    if (p.a === "fixslots") return out_(fixSlots_());
     if (p.a === "srcs") return out_(srcs_());
     if (p.a === "skip") return out_(skip_(p.src));
     if (p.a === "upload") return out_(upload_(p));
@@ -94,26 +95,57 @@ function draft_(p) {
     const v = n > 1 ? sh.getRange(2, 1, n - 1, 9).getValues() : [];
     const head = text.split(/\n/)[0];
     if (v.some(function (r) { return String(r[2]).split(/\n/)[0] === head; })) return { ok: false, error: "同じ書き出しの投稿があります", dup: true };
-    const taken = {}, fmt = function (d) { return Utilities.formatDate(d, t.tz, "yyyy/MM/dd HH:mm"); };
-    v.forEach(function (r) { if (r[1] instanceof Date && !/エラー|時間切れ/.test(r[5])) taken[fmt(r[1])] = 1; });
-    let at = null;
-    for (let d = Number(p.from || 2); d <= 21 && !at; d++) {
-      const day = new Date(Date.now() + d * 864e5), ymd = Utilities.formatDate(day, t.tz, "yyyy/MM/dd");
-      for (let i = 0; i < SLOTS_.length; i++) {
-        const key = ymd + " " + SLOTS_[i];
-        if ((!p.slot || p.slot === SLOTS_[i]) && !taken[key]) { at = key; break; }
-      }
-    }
+    const taken = takenSlots_(v, t.tz, -1);
+    const at = freeSlot_(taken, t.tz, Number(p.from || 2), p.slot);
     if (!at) return { ok: false, error: "3週間先まで空き枠がありません" };
     let max = 0;
     v.forEach(function (r) { const m = String(r[0]).match(/^R(\d+)$/); if (m) max = Math.max(max, Number(m[1])); });
     const no = "R" + ("0" + (max + 1)).slice(-2);
-    const [ymd, hm] = at.split(" "), [Y, M, D] = ymd.split("/").map(Number), [h, mi] = hm.split(":").map(Number);
     const memo = [AUTO_TAG_, p.type ? "型：" + p.type : "", p.src ? "元：" + p.src : "", p.note || ""].filter(String).join("／");
-    sh.appendRow([no, new Date(Y, M - 1, D, h, mi), text, p.tree || "", "", "下書き", "", "", memo]);
-    sh.getRange(sh.getLastRow(), 2).setNumberFormat("yyyy/mm/dd hh:mm");
+    sh.appendRow([no, "", text, p.tree || "", "", "下書き", "", "", memo]);
+    sh.getRange(sh.getLastRow(), 2).setNumberFormat("@").setValue(at); // 既存の行と同じ「2026-12-20 07:30」の文字で入れる
     return { ok: true, no: no, at: at };
   } finally { lock.releaseLock(); }
+}
+// 予定日時のセル（日付でも「2026-12-20 07:30」の文字でも）を「yyyy-MM-dd HH:mm」にそろえる
+function slotKey_(x, tz) {
+  if (x instanceof Date) return Utilities.formatDate(x, tz, "yyyy-MM-dd HH:mm");
+  const m = String(x || "").trim().match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})[ T]+(\d{1,2}):(\d{2})/);
+  if (!m) return "";
+  const z = function (n) { return ("0" + n).slice(-2); };
+  return m[1] + "-" + z(m[2]) + "-" + z(m[3]) + " " + z(m[4]) + ":" + m[5];
+}
+function takenSlots_(v, tz, skipIndex) {
+  const taken = {};
+  v.forEach(function (r, i) { if (i === skipIndex || /エラー|時間切れ/.test(r[5])) return; const k = slotKey_(r[1], tz); if (k) taken[k] = 1; });
+  return taken;
+}
+function freeSlot_(taken, tz, from, slot) {
+  for (let d = from; d <= 21; d++) {
+    const ymd = Utilities.formatDate(new Date(Date.now() + d * 864e5), tz, "yyyy-MM-dd");
+    for (let i = 0; i < SLOTS_.length; i++) {
+      const key = ymd + " " + SLOTS_[i];
+      if ((!slot || slot === SLOTS_[i]) && !taken[key]) return key;
+    }
+  }
+  return null;
+}
+// 自動リライト案（下書き・承認待ち）が他の投稿と同じ時刻なら、空き枠へ移す
+function fixSlots_() {
+  const t = postSheet_(), sh = t.sh, n = sh.getLastRow();
+  if (n < 2) return { ok: true, moved: [] };
+  const v = sh.getRange(2, 1, n - 1, 9).getValues(), moved = [], count = {};
+  v.forEach(function (r) { if (/エラー|時間切れ/.test(r[5])) return; const k = slotKey_(r[1], t.tz); if (k) count[k] = (count[k] || 0) + 1; });
+  v.forEach(function (r, i) {
+    const k = slotKey_(r[1], t.tz);
+    if (!(String(r[8]).indexOf(AUTO_TAG_) === 0 && /下書き|承認待ち/.test(r[5]) && (count[k] > 1 || !k))) return;
+    const taken = takenSlots_(v, t.tz, i), at = freeSlot_(taken, t.tz, 2);
+    if (!at) return;
+    count[k]--; v[i][1] = at;
+    sh.getRange(i + 2, 2).setNumberFormat("@").setValue(at);
+    moved.push({ no: r[0], from: k, to: at });
+  });
+  return { ok: true, moved: moved };
 }
 // 取り込み済みのバズ元（ファイルID）一覧：同じスクショを二度書かないため
 function srcs_() {
