@@ -27,7 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
-const VERSION_ = "22";
+const VERSION_ = "22.1";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -316,6 +316,7 @@ function readSns_() {
 function jidou_kyoka() {
   const s = cfg_("SNS_SHEETS", []).filter(function (x) { return x.posts && x.buzz; })[0];
   if (!s) { Logger.log("設定の SNS_SHEETS に posts と buzz を入れてください"); return; }
-  const f = DriveApp.getFolderById(s.buzz).getName(), t = postSheet_(s.name);
+  const folder = DriveApp.getFolderById(s.buzz), f = folder.getName(), t = postSheet_(s.name);
+  folder.createFile("接続テスト.txt", "イリスの許可の確認用（自動で消えます）").setTrashed(true); // 写メを保存する許可も出す
   Logger.log("OK：フォルダ「" + f + "」と投稿管理シート（" + t.sh.getLastRow() + "行）を読めました");
 }
