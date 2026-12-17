@@ -583,6 +583,8 @@ const silentEl=(()=>{const n=2400,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=
 const playSilent=()=>{try{silentEl.currentTime=0;return silentEl.play().catch(()=>{})}catch(e){return Promise.resolve()}};
 // iPhone対策⑤：消音（サイレント）モードでも聞こえるよう、読み上げ中は無音の音声を「音楽と同じ扱い」で流し続ける
 const keepAudioOn=()=>{if(!IOS)return;try{silentEl.loop=true;silentEl.currentTime=0;const pr=silentEl.play();if(pr)pr.then(()=>D("無音再生：開始（消音モード対策）")).catch(e=>D("無音再生：失敗 "+e.name))}catch(e){D("無音再生：失敗 "+e.message)}};
+// iPhone対策⑥：音の出し方を切り替える（聞く時＝録音モード、答える時＝再生モード：本体スピーカー・消音モードでも鳴る）
+const setSession=t=>{try{if(navigator.audioSession&&navigator.audioSession.type!==t){navigator.audioSession.type=t;D("音のモード："+t)}}catch(e){D("音のモード切替失敗 "+e.message)}};
 const keepAudioOff=()=>{if(!IOS)return;try{silentEl.pause();silentEl.loop=false}catch(e){}};
 let speakSeq=0,gestureNow=false,heardText="";
 async function speak(text,tapped){
@@ -592,14 +594,14 @@ async function speak(text,tapped){
   // iPhone対策①：止める命令の直後に話させると無音になるので、必要な時だけ止めて少し待つ
   D(`読み上げ依頼（${tapped?"タップの瞬間":"自動"}） ${S_()} 文字数=${text.length}`);
   if(tapped){ // ボタンを押した時：その場ですぐ話す
-    keepAudioOn();
+    setSession("playback");keepAudioOn();
     if(synth.speaking||synth.pending){synth.cancel();D("前の読み上げを中止")}
   }else{
     if(synth.speaking||synth.pending){synth.cancel();await wait(150)}
     // iPhone対策②：マイクの聞き取りが完全に終わるまで待ち、録音状態が切り替わる時間をおく
     for(let k=0;k<30&&active;k++)await wait(50);
     await wait(IOS?500:60);
-    if(IOS){keepAudioOn();await wait(250)}
+    setSession("playback");if(IOS){keepAudioOn();await wait(250)}
   }
   if(my!==speakSeq)return;
   const chunks=text.match(/[^。！？]+[。！？]?/g)||[text];let started=false;
@@ -717,6 +719,7 @@ function startRec(single){
   };
   rec.getText=()=>pending||"";
   rec.cancelPending=()=>{done=true;pending="";clearTimeout(silence)};
+  setSession("play-and-record");
   $("#status").textContent="マイクを準備しています…";
   rec.onstart=()=>{active=true;setOrb()};
   rec.onresult=e=>{
@@ -838,6 +841,7 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
+D("音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
 // --- 端末対応 ---
 if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
