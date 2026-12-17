@@ -7,5 +7,5 @@ const TTS_VOICE = "ja-JP-Neural2-B"; // イリスの声（女性）。男性に�
 
 // SNSの数字を読むシート（なくてもOK）。name は話しかけるときの呼び名、id はシートURLの /d/ と /edit の間
 const SNS_SHEETS = [
-  // { name: "なぎ", id: "ここにシートID" },
+  // { name: "なぎ", id: "数字記録シートのID", posts: "投稿管理シートのID", buzz: "バズ元フォルダのID" },  // posts・buzz は自動リライトを使う時だけ
 ];

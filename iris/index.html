@@ -402,7 +402,7 @@ const LS={get:(k,d)=>{try{const v=localStorage.getItem("iris_"+k);return v==null
 
 /* ---------- data ---------- */
 let rows=LS.get("rows",null);
-let remote=[],snsPosts=LS.get("posts",[]);
+let remote=[],snsPosts=LS.get("posts",[]),drafts=LS.get("drafts",null);
 const cfg=Object.assign({url:"",voice:"",rate:1.05,wake:""},LS.get("cfg",{}));
 {const base="イリス,いりす,アイリス,イリース,入りす,エリス,イギリス,iris,Iris".split(",");const cur=(cfg.wake||"").split(",").map(x=>x.trim()).filter(Boolean);base.forEach(w=>{if(!cur.includes(w))cur.push(w)});cfg.wake=cur.join(",")}
 const pad=n=>String(n).padStart(2,"0");
@@ -580,7 +580,7 @@ async function sync(quiet){
     if(isGAS()){
       const j=await (await fetch(gasURL({a:"list"}),{cache:"no-store"})).json();
       if(!j.ok)throw new Error(j.error||"エラー");
-      data=j.items.map(x=>Object.assign({src:"シート"},x));snsPosts=j.posts||[];LS.set("posts",snsPosts);ttsCloud=!!j.tts;LS.set("tts",ttsCloud);
+      data=j.items.map(x=>Object.assign({src:"シート"},x));snsPosts=j.posts||[];LS.set("posts",snsPosts);drafts=typeof j.drafts==="number"?j.drafts:null;LS.set("drafts",drafts);ttsCloud=!!j.tts;LS.set("tts",ttsCloud);
     }else{
       const t=await (await fetch(cfg.url,{cache:"no-store"})).text();
       try{const j=JSON.parse(t);data=(Array.isArray(j)?j:j.items||j.rows||[]).map(x=>({date:String(x.date).slice(0,10).replace(/\//g,"-"),category:x.category||x.item||x.項目,value:Number(x.value??x.数値),unit:x.unit||x.単位||"",src:"外部"})).filter(x=>x.category&&!isNaN(x.value))}
@@ -747,6 +747,7 @@ function morningReport(t){
     const fc=a+"のフォロワー";if(cats().has(fc)){const f=all().filter(r=>r.category===fc).sort((x,y)=>x.date<y.date?-1:1);const last=f[f.length-1],prev=f[f.length-2];
       s+=`フォロワーは${sayNum(last.value,"人")}`;s+=prev?(last.value>prev.value?`で、前の日より${sayNum(last.value-prev.value,"人")}増えました。`:last.value<prev.value?`で、前の日より${sayNum(prev.value-last.value,"人")}減りました。`:"で、前の日と同じです。"):"です。"}
     out.push(s)}
+  if(drafts>0)out.push(`バズ元から作ったリライト案が${sayNum(drafts,"本")}、承認待ちです。夜8時のメールで確認してくださいね。`);
   return {text:out.join(""),show:()=>showFn&&showFn()};
 }
 
@@ -967,7 +968,7 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
-D("イリス 版20.3 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
+D("イリス 版21 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
 // --- 端末対応 ---
 if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
@@ -982,7 +983,7 @@ let unlocked=false;const unlock=()=>{if(unlocked||!synth)return;unlocked=true;D(
 // アプリとして追加（Chrome/Edge/Android）
 let deferred=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#installBtn").style.display="";$("#envTxt").textContent=$("#envTxt").textContent||"イリスをアプリとして追加すると、ワンタップで呼び出せます。";$("#envBanner").style.display="flex"});
 $("#installBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("#installBtn").style.display="none"};
-const APPV="20.3";
+const APPV="21";
 if(location.protocol!=="file:")fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(async v=>{v=v.trim();if(!v||v===APPV||sessionStorage.getItem("healed")===v)return;sessionStorage.setItem("healed",v);D("新しい版"+v+"を検出：入れ替えます");try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()}).catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
   let reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded||!navigator.serviceWorker.controller)return;reloaded=true;location.reload()})} // 新しい版が届いたら自動で入れ替える
