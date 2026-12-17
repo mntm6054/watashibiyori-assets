@@ -27,7 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
-const VERSION_ = "21";
+const VERSION_ = "22";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -51,6 +51,8 @@ function doGet(e) {
     if (p.a === "draft") return out_(draft_(p));
     if (p.a === "srcs") return out_(srcs_());
     if (p.a === "skip") return out_(skip_(p.src));
+    if (p.a === "upload") return out_(upload_(p));
+    if (p.a === "buzzlog") return out_(buzzlog_(p));
     if (p.a === "buzz") return out_(buzz_(p));
     if (p.a === "recent") return out_(recent_());
     const items = readAll_();
@@ -138,6 +140,32 @@ function buzz_(p) {
   return { ok: true, left: list.length, files: list.slice(0, Number(p.max || 5)).map(function (f) {
     return { id: f.getId(), name: f.getName(), mime: f.getMimeType(), created: f.getDateCreated(), b64: Utilities.base64Encode(f.getBlob().getBytes()) };
   }) };
+}
+// イリスから届いたバズ投稿の写メを「バズ元」フォルダへ保存
+function upload_(p) {
+  const s = cfg_("SNS_SHEETS", []).filter(function (x) { return x.buzz; })[0];
+  if (!s) return { ok: false, error: "設定.gs の SNS_SHEETS に buzz（バズ元フォルダのID）がありません" };
+  if (!p.b64) return { ok: false, error: "画像がありません" };
+  const stamp = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyyMMdd_HHmmss");
+  const f = DriveApp.getFolderById(s.buzz).createFile(Utilities.newBlob(Utilities.base64Decode(p.b64), p.mime || "image/jpeg", "イリス_" + stamp + "_" + (p.name || "buzz.jpg")));
+  return { ok: true, id: f.getId() };
+}
+// 写メから読み取った中身を、投稿管理シートの「バズ元」タブに1行で記録（同じファイルは上書き）
+const BUZZ_HEAD_ = ["記録日時", "投稿日時", "アカウント名", "投稿文", "いいね", "表示", "コメント", "型", "リライト案", "メモ", "ファイルID"];
+function buzzlog_(p) {
+  if (!p.src) return { ok: false, error: "src（ファイルID）がありません" };
+  const ss = postSheet_(p.acct).sh.getParent();
+  let sh = ss.getSheetByName("バズ元");
+  if (!sh) { sh = ss.insertSheet("バズ元"); sh.appendRow(BUZZ_HEAD_); sh.setFrozenRows(1); sh.getRange(1, 1, 1, BUZZ_HEAD_.length).setFontWeight("bold"); }
+  const num = function (x) { const n = toNum_(String(x == null ? "" : x).replace(/[,，]/g, "").replace(/([\d.]+)\s*万/, function (_, a) { return String(Number(a) * 10000); })); return n === null ? "" : n; };
+  const row = [new Date(), p.posted || "", p.account || "", p.text || "", num(p.likes), num(p.views), num(p.comments), p.type || "", p.drafts || "", p.note || "", p.src];
+  const n = sh.getLastRow(), ids = n > 1 ? sh.getRange(2, 11, n - 1, 1).getValues().map(function (r) { return String(r[0]); }) : [];
+  const i = ids.indexOf(p.src);
+  if (i >= 0) { // 空の項目は前の値を残す
+    const cur = sh.getRange(i + 2, 1, 1, row.length).getValues()[0];
+    sh.getRange(i + 2, 1, 1, row.length).setValues([row.map(function (v, k) { return k > 0 && v === "" ? cur[k] : v; })]);
+  } else sh.appendRow(row);
+  return { ok: true, row: i >= 0 ? i + 2 : sh.getLastRow() };
 }
 // 使わなかったバズ元（2万未満など）を覚えて、次から渡さない
 function skip_(id) {

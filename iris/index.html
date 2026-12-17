@@ -188,6 +188,7 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
 html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%}
 .main,.wrap,.iris,.iris>*,.ask,.chips{min-width:0;max-width:100%}
 h1,h2,h3,p,.chip,.btn{overflow-wrap:anywhere}
+.buzzBox{margin-top:10px;text-align:center}.buzzBtn{cursor:pointer;display:inline-block;background:#fff;border:1px dashed var(--plum)}.buzzMsg{font-size:12px;color:var(--sub);margin-top:6px}
 </style>
 </head>
 <body>
@@ -229,6 +230,7 @@ h1,h2,h3,p,.chip,.btn{overflow-wrap:anywhere}
             <button class="sayBtn" id="sayBtn" type="button">🔈 声で聞く（聞こえなかった時はタップ）</button>
             <form class="ask" id="askForm"><input id="askIn" placeholder="文字でもOK：例）イリス、今月の売上の集計結果は？" autocomplete="off" enterkeyhint="send" autocapitalize="off"><button class="btn">送る</button></form>
             <div class="chips" id="chips"></div>
+            <div class="buzzBox" id="buzzBox" hidden><label class="chip buzzBtn">📷 バズ投稿の写メを送る<input type="file" id="buzzIn" accept="image/*" multiple hidden></label><div class="buzzMsg" id="buzzMsg"></div></div>
           </div>
         </div>
 
@@ -590,6 +592,19 @@ async function sync(quiet){
   catch(e){if(!quiet)syncMsg("⚠ 読み込めませんでした："+(e.message||"")+"（URL・合言葉・デプロイの「アクセス：全員」を確認してください）");return false}
 }
 let lastSync=0;
+// バズ投稿の写メ：縮めてJPEGにし、スクリプト経由で「バズ元」フォルダへ保存（中身の入力とリライトは毎回の自動作業でヨンがする）
+function shrink(file){return new Promise((ok,ng)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const W=Math.min(1440,im.naturalWidth),H=Math.round(im.naturalHeight*W/im.naturalWidth),c=document.createElement("canvas");c.width=W;c.height=H;c.getContext("2d").drawImage(im,0,0,W,H);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.85).split(",")[1])};im.onerror=()=>{URL.revokeObjectURL(u);ng(new Error("画像を開けませんでした"))};im.src=u})}
+async function sendBuzz(files){
+  const msg=$("#buzzMsg");let ok=0,ng=0;
+  for(let i=0;i<files.length;i++){
+    msg.textContent=`送っています… ${i+1}／${files.length}枚`;
+    try{const b64=await shrink(files[i]);const body=new URLSearchParams({key:cfg.key||"",a:"upload",name:(files[i].name||"buzz").replace(/\.[^.]+$/,"")+".jpg",mime:"image/jpeg",b64});
+      const j=await (await fetch(cfg.url,{method:"POST",body})).json();if(!j.ok)throw new Error(j.error);ok++;D("バズ元を保存："+j.id)}
+    catch(e){ng++;D("バズ元の送信エラー："+(e.message||e))}
+  }
+  const r=ok?`バズ投稿の写メを${sayNum(ok,"枚")}受け取りました。ヨンが、投稿日時・アカウント名・投稿文・いいね・表示・コメントをシートに入力して、リライト案を作ります。`+(ng?`${sayNum(ng,"枚")}は送れませんでした。もう一度試してください。`:""):"写メを送れませんでした。電波を確認して、もう一度試してください。";
+  msg.textContent=ok?`✅ ${ok}枚 受け取りました`+(ng?`（${ng}枚は失敗）`:""):"⚠ 送れませんでした";log("ai",r);speak(r);
+}
 let ttsCloud=LS.get("tts",false); // スプレッドシート側で「自動で声を返す」設定（Google Cloudの読み上げ）が済んでいるか
 // 記録：シート連携中はシートへ書き込み、失敗したらこの端末に保存
 async function addRecord(r){
@@ -881,6 +896,7 @@ function render(){
   const c=cats();
   $("#catList").innerHTML=[...c.keys()].map(k=>`<option value="${k}">`).join("");
   const sns=accts().length?`<button class="chip" data-q="イリス、今朝の報告">☀ 今朝の報告</button><button class="chip" data-q="イリス、今週いちばん伸びた投稿は？">📈 今週いちばん伸びた投稿は？</button>`:"";
+  $("#buzzBox").hidden=!(isGAS()&&accts().length);
   $("#chips").innerHTML=sns+[...c.keys()].slice(0,sns?4:6).map(k=>`<button class="chip" data-q="イリス、${k}の集計結果は？">${k}の集計結果は？</button>`).join("")+`<button class="chip" data-q="イリス、今週の全部まとめて">今週の全部まとめて</button>`;
   $("#sampleBanner").style.display=rows.some(r=>r.src==="見本")?"flex":"none";
   // KPIs: first 4 categories this month
@@ -926,6 +942,7 @@ $("#faqQ").oninput=e=>{const q=e.target.value.trim();$$("#faq details").forEach(
 const openTrouble=i=>{$('.nav[data-view="trouble"]').click();if(i!=null){const d=$$("#faq details")[i];d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})}};
 window.openTrouble=openTrouble;window.fbLinkIdx=()=>fbLink;
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();if(heardText||(active&&!always))answerNow();else startListening()}});
+$("#buzzIn").onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)sendBuzz(f)};
 $("#askForm").onsubmit=e=>{e.preventDefault();D("送信ボタン");const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";fbMsg="";
   gestureNow=true;try{handle(hasWake(v)?v:"イリス "+v,true)}finally{gestureNow=false} // 送信を押した瞬間に読み上げ
   };
@@ -968,7 +985,7 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
-D("イリス 版21 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
+D("イリス 版22 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
 // --- 端末対応 ---
 if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
@@ -983,7 +1000,7 @@ let unlocked=false;const unlock=()=>{if(unlocked||!synth)return;unlocked=true;D(
 // アプリとして追加（Chrome/Edge/Android）
 let deferred=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#installBtn").style.display="";$("#envTxt").textContent=$("#envTxt").textContent||"イリスをアプリとして追加すると、ワンタップで呼び出せます。";$("#envBanner").style.display="flex"});
 $("#installBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("#installBtn").style.display="none"};
-const APPV="21";
+const APPV="22";
 if(location.protocol!=="file:")fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(async v=>{v=v.trim();if(!v||v===APPV||sessionStorage.getItem("healed")===v)return;sessionStorage.setItem("healed",v);D("新しい版"+v+"を検出：入れ替えます");try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()}).catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
   let reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded||!navigator.serviceWorker.controller)return;reloaded=true;location.reload()})} // 新しい版が届いたら自動で入れ替える
