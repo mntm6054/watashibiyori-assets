@@ -1,10 +1,14 @@
+const KEY = "iris-0000";   // ← ★ここの iris-0000 を好きな合言葉に変える（半角英数字）
+const SHEET_ID = "";        // （空でOK）スプレッドシートの「拡張機能」から開いていない場合だけ、シートURLの /d/ と /edit の間の文字を入れる
+const WRITE_SHEET = "データ"; // 声で記録した数字を書き込むシート名
+
 /**
  * イリス ⇔ Googleスプレッドシート 連携スクリプト
  *
  * 使い方（5分）
  *  1. 連携したいスプレッドシートを開く →「拡張機能」→「Apps Script」
  *  2. 最初から入っている文字を全部消して、このファイルの中身を貼り付け
- *  3. 下の KEY を好きな合言葉に変える（イリスの設定画面にも同じ言葉を入れます）
+ *  3. 1行目の KEY を好きな合言葉に変える（イリスの設定画面にも同じ言葉を入れます）
  *  4. 右上「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」
  *       次のユーザーとして実行：自分 ／ アクセスできるユーザー：全員
  *  5. 出てきた「ウェブアプリのURL（…/exec）」をイリスの「設定・連携」に貼り付けて「接続テスト」
@@ -19,8 +23,6 @@
  * イリスに声で記録した数字は「データ」シート（A の形）に1行ずつ追加されます。
  */
 
-const KEY = "iris-0000";          // ← 好きな合言葉に変えてください（半角英数字がおすすめ）
-const WRITE_SHEET = "データ";      // 声で記録した数字を書き込むシート名
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
@@ -31,7 +33,7 @@ function doGet(e) {
     if (p.a === "ping") {
       const cats = {};
       items.forEach(function (r) { cats[r.category] = 1; });
-      return out_({ ok: true, count: items.length, categories: Object.keys(cats), name: SpreadsheetApp.getActive().getName() });
+      return out_({ ok: true, count: items.length, categories: Object.keys(cats), name: book_().getName() });
     }
     return out_({ ok: true, items: items });
   } catch (err) {
@@ -40,7 +42,7 @@ function doGet(e) {
 }
 
 function add_(p) {
-  const ss = SpreadsheetApp.getActive();
+  const ss = book_();
   let sh = ss.getSheetByName(WRITE_SHEET);
   if (!sh) {
     sh = ss.insertSheet(WRITE_SHEET);
@@ -57,7 +59,7 @@ function add_(p) {
 function readAll_() {
   const tz = Session.getScriptTimeZone() || "Asia/Tokyo";
   const out = [];
-  SpreadsheetApp.getActive().getSheets().forEach(function (sh) {
+  book_().getSheets().forEach(function (sh) {
     if (/^_/.test(sh.getName()) || sh.getLastRow() < 2) return;
     const v = sh.getDataRange().getValues();
     const head = v[0].map(function (h) { return String(h).trim(); });
@@ -95,4 +97,7 @@ function toNum_(x) {
 }
 function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
+}
+function book_() {
+  return SHEET_ID ? SpreadsheetApp.openById(SHEET_ID) : SpreadsheetApp.getActive();
 }
