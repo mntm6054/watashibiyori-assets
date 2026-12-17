@@ -44,7 +44,7 @@ button{font:inherit;cursor:pointer}
 .side .foot span{color:var(--sub);font-size:11px}
 
 /* main */
-.main{padding:0 0 60px}
+.main{padding:0 0 110px}
 .top{display:flex;align-items:center;justify-content:space-between;padding:16px 48px;border-bottom:1px solid var(--line)}
 .crumb{font-size:12px;color:var(--sub)}.crumb b{color:var(--ink);font-weight:500}
 .pill{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--panel);color:var(--sub);display:flex;align-items:center;gap:6px}
@@ -62,7 +62,7 @@ h1{font-family:"Noto Serif JP";font-weight:600;font-size:34px;margin:0;letter-sp
 
 /* iris panel */
 .iris{margin-top:22px;background:linear-gradient(135deg,#f1e9f0,#ebe2ea);border:1px solid var(--lav2);border-radius:20px;padding:30px 34px;display:grid;grid-template-columns:auto 1fr;gap:30px;align-items:center;position:relative;overflow:hidden}
-.iris:before{content:"";position:absolute;right:120px;top:-140px;width:280px;height:280px;border-radius:50%;border:1px solid rgba(91,58,82,.12)}
+.iris:before{content:"";position:absolute;right:120px;top:-140px;width:280px;height:280px;border-radius:50%;border:1px solid rgba(91,58,82,.12);pointer-events:none}
 .orbBtn{width:118px;height:118px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff,#f3ecf2 60%,#e6d9e4);box-shadow:0 10px 30px rgba(91,58,82,.18),inset 0 0 0 1px rgba(91,58,82,.08);display:grid;place-items:center;position:relative}
 .orbBtn svg{width:38px;height:38px;color:var(--plum)}
 .orbBtn .ring{position:absolute;inset:-10px;border-radius:50%;border:1.5px solid rgba(91,58,82,.18)}
@@ -138,8 +138,26 @@ td.r,th.r{text-align:right}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .banner button{white-space:nowrap;flex:none}
 .banner{background:#fff6e8;border:1px solid #f0dcb8;border-radius:12px;padding:10px 14px;font-size:12px;margin-top:14px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;border:0;background:var(--plum);color:#fff;box-shadow:0 8px 24px rgba(91,58,82,.35);display:grid;place-items:center;z-index:50}
+.fab svg{width:28px;height:28px}
+.fab.listen{background:var(--rose);animation:breathe 1.2s infinite}
+.fab.speak{background:var(--plum2)}
 .view{display:none}.view.on{display:block}
 .help li{margin-bottom:6px}
+.faq{display:grid;gap:10px;margin-top:16px}
+.faq details{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:0 18px}
+.faq details[open]{border-color:var(--lav2);box-shadow:0 4px 14px rgba(91,58,82,.06)}
+.faq summary{cursor:pointer;list-style:none;padding:15px 0;font-weight:700;display:flex;gap:10px;align-items:center}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary .qn{flex:none;width:26px;height:26px;border-radius:50%;background:var(--lav);color:var(--plum);display:grid;place-items:center;font-size:12px}
+.faq summary:after{content:"＋";margin-left:auto;color:var(--sub)}
+.faq details[open] summary:after{content:"－"}
+.faq .ans{padding:0 0 16px 36px;font-size:13.5px;line-height:1.9}
+.faq .ans ol,.faq .ans ul{padding-left:20px;margin:6px 0}
+.faq .os{display:inline-block;font-size:11px;font-weight:700;background:var(--plum);color:#fff;border-radius:6px;padding:1px 8px;margin:10px 0 2px}
+.faq .tip{background:#fff6e8;border-radius:10px;padding:8px 12px;font-size:12.5px;margin-top:8px}
+.faq-search{width:100%;max-width:520px;border:1px solid var(--line);border-radius:10px;padding:11px 14px;font:inherit;font-size:16px;background:#fff;margin-top:16px}
+.kbd{display:inline-block;border:1px solid #cfc6cc;border-bottom-width:2px;border-radius:5px;padding:0 6px;font-size:12px;background:#fff}
 code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
 
 @media(max-width:900px){
@@ -165,6 +183,7 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
     <button class="nav" data-view="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>集計データ</button>
     <button class="nav" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定・連携</button>
     <button class="nav" data-view="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>話しかけ方</button>
+    <button class="nav" data-view="trouble"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l9.5 16.5H2.5z"/><path d="M12 10v4M12 17v.01"/></svg>困った時は…</button>
     <div class="foot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9766f" stroke-width="1.8"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg><b>今週の合言葉</b><span>「イリス、○○の集計結果は？」</span></div>
   </aside>
 
@@ -178,8 +197,8 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
       <!-- HOME -->
       <section class="view on" id="v-home">
         <div class="hero-h">
-          <div><h1 id="greet">今日は、ここから。</h1><div class="lead">「イリス」と呼びかけると、集計して声でお答えします。</div></div>
-          <button class="btn" id="micBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>常時待ち受けをON</span></button>
+          <div><h1 id="greet">今日は、ここから。</h1><div class="lead">マイクボタンを押して話しかけると、集計して声でお答えします。</div></div>
+          <button class="btn" id="micBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>ハンズフリーをON</span></button>
         </div>
         <div class="banner" id="envBanner" style="display:none"><span id="envTxt"></span><button class="btn sm ghost" id="installBtn" style="display:none">アプリとして追加</button></div>
         <div class="banner" id="sampleBanner" style="display:none"><span>いま入っているのは <b>見本データ</b> です。「集計データ」から本番の数字を入れるか、CSVを読み込んでください。</span><button class="btn sm ghost" id="clearSample">見本を消す</button></div>
@@ -189,7 +208,7 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
           <div>
             <div class="eyebrow">IRIS AI PARTNER · VOICE</div>
             <h2>イリス、○○の集計結果は？</h2>
-            <div class="status" id="status">丸いボタンを押すか、右上の「常時待ち受け」をONにして話しかけてください。</div>
+            <div class="status" id="status">マイクボタンを押して話しかけてください。</div>
             <div class="heard" id="heard"></div>
             <form class="ask" id="askForm"><input id="askIn" placeholder="文字でもOK：例）イリス、今月の売上の集計結果は？" autocomplete="off"><button class="btn">送る</button></form>
             <div class="chips" id="chips"></div>
@@ -263,16 +282,67 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
         </div>
       </section>
 
+      <!-- TROUBLE -->
+      <section class="view" id="v-trouble">
+        <h1>困った時は…</h1><div class="lead">よくある「困った」をまとめました。当てはまる項目を押すと、やり方が開きます。</div>
+        <input class="faq-search" id="faqQ" placeholder="キーワードで探す（例：マイク、声、シート）">
+        <div class="faq" id="faq">
+<details><summary><span class="qn">🎙</span>声で話しかけても反応しない（声の聞き取りが使えない時）</summary><div class="ans"><p>ブラウザや設定によっては、イリスが声を聞き取れないことがあります。その時は、<b>端末にもともと付いている「音声入力」</b>で話しかけられます。文字になった言葉をイリスに送る方法です。</p>
+<span class="os">Windows</span>
+<ol><li>イリスの入力欄（「文字でもOK…」と書いてある白い枠）をクリック</li><li>キーボードの <span class="kbd">Windowsキー</span> ＋ <span class="kbd">H</span> を同時に押す</li><li>画面にマイクが出たら「売上の集計結果は？」と話す</li><li>文字が入ったら「送る」を押す</li></ol>
+<span class="os">Mac</span>
+<ol><li>入力欄をクリック</li><li>キーボードの <span class="kbd">fn</span> キーを<b>2回</b>続けて押す（初回は「音声入力を有効にする」を押す）</li><li>話して、文字が入ったら「送る」を押す</li></ol>
+<div class="tip">fnキーで出ない時は、Appleメニュー →「システム設定」→「キーボード」→「音声入力」をオンにしてください。</div>
+<span class="os">iPhone</span>
+<ol><li>入力欄をタップしてキーボードを出す</li><li>キーボード右下（または左下）の <b>マイク🎙</b> をタップ</li><li>話して、文字が入ったら「送る」を押す</li></ol>
+<div class="tip">マイクが見当たらない時は、「設定」→「一般」→「キーボード」→「音声入力」をオンにしてください。</div>
+<span class="os">Android</span>
+<ol><li>入力欄をタップしてキーボードを出す</li><li>キーボード上の <b>マイク🎙</b> をタップ</li><li>話して、文字が入ったら「送る」を押す</li></ol>
+<div class="tip">どの端末でも、入力欄に<b>文字で打って</b>「送る」を押せば、声と同じように答えます。</div></div></details>
+<details><summary><span class="qn">🔒</span>「マイクの使用を許可しますか？」と出た／うっかり「許可しない」を押した</summary><div class="ans"><p>イリスが声を聞くには、マイクの許可が必要です。表示されたら<b>「許可」</b>を押してください。断ってしまった場合は、次の手順で許可し直せます。</p>
+<span class="os">Windows・Mac（Chrome／Edge）</span>
+<ol><li>画面上のアドレス（URL）の左にある <b>鍵マーク🔒（または調整アイコン）</b> をクリック</li><li>「マイク」を<b>「許可」</b>に変える</li><li>ページを再読み込みする（<span class="kbd">F5</span>、Macは <span class="kbd">⌘</span>＋<span class="kbd">R</span>）</li></ol>
+<span class="os">Mac（Safari）</span>
+<ol><li>上のメニュー「Safari」→「設定」→「Webサイト」→「マイク」</li><li>「mntm6054.github.io」を<b>「許可」</b>にする</li></ol>
+<span class="os">iPhone</span>
+<ol><li>「設定」アプリ →「アプリ」→「Safari」→「マイク」</li><li><b>「確認」または「許可」</b>にする</li><li>イリスを一度閉じて、開き直す</li></ol>
+<span class="os">Android</span>
+<ol><li>Chromeのアドレスの左にある <b>鍵マーク🔒</b> をタップ</li><li>「権限」→「マイク」を<b>オン</b>にする</li></ol></div></details>
+<details><summary><span class="qn">🔈</span>イリスの声が聞こえない</summary><div class="ans"><ol><li>端末の<b>音量</b>が下がっていないか確認する</li><li>iPhoneは本体横の<b>消音スイッチ（マナーモード）</b>を解除する</li><li>イヤホンやBluetoothスピーカーにつながっていないか確認する</li><li>回答の右上にある「🔈 もう一度聞く」を押す</li><li>「設定・連携」→「イリスの声」で、別の声を選んで「声をテスト」を押す</li></ol>
+<div class="tip">声が出なくても、答えは画面にも文字で表示されています。</div></div></details>
+<details><summary><span class="qn">👂</span>聞き間違える／違う項目で答える</summary><div class="ans"><ul><li>少しゆっくり、<b>はっきり</b>話してください。周りが静かな場所だと正確になります。</li><li>項目名は、シートや画面と<b>同じ言葉</b>で話すのが確実です（例：「売上」「問い合わせ」）。</li><li>「イリス」が別の言葉に聞き間違えられる時は、「設定・連携」→「呼びかけの言葉」に、その聞き間違えた言葉をカンマで区切って追加してください（例：<code>イリス,入りす,エリス</code>）。</li><li>聞き取った言葉は、丸ボタンの横に「🎙 …」と表示されます。違っていたら、もう一度ボタンを押して言い直してください。</li></ul></div></details>
+<details><summary><span class="qn">🔍</span>「その項目は見つかりませんでした」と言われる</summary><div class="ans"><ol><li>「<b>イリス、何が集計できる？</b>」と聞くと、集計できる項目の一覧を答えます。</li><li>その一覧と同じ言葉で聞き直してください。</li><li>新しい項目を集計したい時は、スプレッドシートに<b>その項目の数字を1行以上</b>入れてください。次に質問した時に自動で読み込まれます。</li></ol></div></details>
+<details><summary><span class="qn">🧮</span>集計の数字がおかしい／0になる</summary><div class="ans"><ul><li><b>期間</b>を確認してください。何も言わないと「今月」で集計します。「先月の」「今週の」「これまでの」などを付けて聞けます。</li><li>画面上部に「見本データ」の黄色いお知らせが出ていたら、<b>見本の数字が混ざっています</b>。「見本を消す」を押してください。</li><li>シートの<b>日付</b>は「2026/12/01」のような形で入れてください。「12月1日」だけだと年が分からず読めません。</li><li>シートの<b>数値</b>の欄に「約」「～」などの文字が入っていると、読み飛ばされることがあります。</li><li>シートを直したのに反映されない時は、「設定・連携」→「今すぐ読み込む」を押してください。</li></ul></div></details>
+<details><summary><span class="qn">🔗</span>スプレッドシートにつながらない（接続テストで ⚠ が出る）</summary><div class="ans"><ol><li><b>URL</b>が「…/exec」で終わっているか確認（「…/edit」はスクリプトの編集画面なので違います）</li><li><b>合言葉</b>がスクリプト1行目の KEY と完全に同じか確認（大文字・小文字、スペースも区別されます）</li><li>デプロイ時の「アクセスできるユーザー」が<b>「全員」</b>になっているか確認</li><li>スクリプトを書き換えた時は、「デプロイ」→「<b>デプロイを管理</b>」→ 鉛筆マーク →「バージョン」を<b>「新バージョン」</b>にして「デプロイ」を押す（押さないと古い内容のまま動きます）</li></ol>
+<div class="tip">「新しいデプロイ」をやり直すと<b>URLが変わります</b>。その場合は、イリスの「設定・連携」のURLも新しいものに入れ替えてください。</div></div></details>
+<details><summary><span class="qn">📝</span>声で記録した数字がシートに入らない</summary><div class="ans"><ul><li>まず「設定・連携」→「接続テスト」で ✅ が出るか確認してください。</li><li>つながっていない時に記録した数字は、<b>その端末の中</b>に保存され、「シートに書き込めなかったので、この端末に保存しました」と表示されます。「集計データ」画面で確認できます。</li><li>記録は「<b>項目名 ＋ 数字 ＋ 記録して</b>」の順で話すと確実です（例：「売上 3000円 記録して」）。</li></ul></div></details>
+<details><summary><span class="qn">🗑</span>間違えて記録した数字を直したい・消したい</summary><div class="ans"><ul><li><b>シートとつないでいる時</b>：スプレッドシートの「データ」シートを開き、その行を右クリック →「行を削除」。数字を書き換えてもOKです。</li><li><b>この端末に保存した数字</b>：左のメニュー「集計データ」を開き、その行の右端の <b>✕</b> を押します。</li></ul></div></details>
+<details><summary><span class="qn">📱</span>ホーム画面に追加して、アプリのように使いたい</summary><div class="ans"><span class="os">Windows・Mac（Chrome／Edge）</span><p>アドレスの右端にある「インストール」アイコン（モニターに↓のマーク）→「インストール」</p>
+<span class="os">Mac（Safari）</span><p>上のメニュー「ファイル」→「Dockに追加」</p>
+<span class="os">iPhone</span><p>Safariで開き、下の<b>共有ボタン（□に↑）</b>→「ホーム画面に追加」→「追加」</p>
+<span class="os">Android</span><p>Chromeで開き、右上の<b>︙</b>→「ホーム画面に追加」</p>
+<div class="tip">アプリとして追加した後は、<b>アプリの方で</b>もう一度「設定・連携」（URLと合言葉）を入れてください。ブラウザで開いた時とは設定が別々に保存されます。</div></div></details>
+<details><summary><span class="qn">💻</span>別のスマホやパソコンでも使いたい</summary><div class="ans"><ol><li>その端末で、同じURL（<code>mntm6054.github.io/watashibiyori-assets/iris/</code>）を開く</li><li>「設定・連携」に、<b>同じウェブアプリのURLと合言葉</b>を入れて「接続テスト」</li></ol>
+<p>シートとつないでいれば、どの端末から記録しても<b>同じシートに集まり</b>、どの端末で聞いても同じ集計結果になります。</p></div></details>
+<details><summary><span class="qn">✋</span>「ハンズフリー」のボタンがない</summary><div class="ans"><p>ボタンを押さずに「イリス」と呼ぶだけで反応する「ハンズフリー」は、<b>Chrome・Edge（パソコン・Android）だけ</b>の機能です。iPhoneやMacのSafariでは、端末の仕組み上使えないため、ボタンを表示していません。</p>
+<p>ハンズフリーがなくても、<b>マイクボタンを押して話す</b>使い方は、すべての端末で同じようにできます。</p></div></details>
+<details><summary><span class="qn">🔄</span>画面が古いまま／動きがおかしい</summary><div class="ans"><ol><li>ページを<b>再読み込み</b>する（パソコン：<span class="kbd">F5</span>、Mac：<span class="kbd">⌘</span>＋<span class="kbd">R</span>、スマホ：画面を下に引っぱる）</li><li>アプリとして追加している場合は、アプリを<b>一度完全に閉じて</b>開き直す</li><li>それでも直らない時は、端末を再起動する</li></ol></div></details>
+<details><summary><span class="qn">🛡</span>データは安全？ほかの人に見られない？</summary><div class="ans"><ul><li>スプレッドシートの数字は、<b>合言葉を知っている人だけ</b>が読み書きできます。合言葉とウェブアプリのURLは、他の人に教えないでください。</li><li>端末に保存した数字は、<b>その端末のそのブラウザの中だけ</b>にあり、外には送られません。</li><li>合言葉を変えたい時は、スクリプト1行目の KEY を書き換えて保存 →「デプロイを管理」で新バージョンにし、イリスの「設定・連携」の合言葉も同じものに変えてください。</li></ul></div></details>
+        </div>
+        <div class="card" style="margin-top:16px"><b>それでも解決しない時は</b><div class="note" style="font-size:12.5px;margin-top:4px">どの端末・どのブラウザで、どの画面で、どんな表示が出たかをメモ（できれば画面の写真）して、管理者に連絡してください。</div></div>
+      </section>
+
       <!-- HELP -->
       <section class="view" id="v-help">
         <h1>話しかけ方</h1><div class="lead">Google Chrome（パソコン・Android）でいちばん正確に動きます。初回はマイクの許可を「許可」にしてください。</div>
         <div class="card help" style="margin-top:18px">
-          <h3>端末ごとの使い方</h3>
+          <div class="tip" style="background:#fff6e8;border-radius:10px;padding:10px 14px;margin-bottom:12px">うまく動かない時は、左のメニュー「<b>困った時は…</b>」を見てください。「イリス、困った」と話しかけても開きます。</div>
+          <h3>どの端末でも同じ使い方</h3>
           <ul>
-            <li><b>Windows / Mac</b>：Google Chrome または Microsoft Edge で開く → アドレスバー右の「インストール」でアプリ化。常時待ち受けOK。Macは Safari でも利用可（ボタンを押して話す）。</li>
-            <li><b>Android</b>：Chromeで開く → メニュー「ホーム画面に追加」。常時待ち受けOK。</li>
-            <li><b>iPhone / iPad</b>：Safariで開く → 共有ボタン「ホーム画面に追加」。iPhoneは仕組み上、<b>丸いボタンを押してから話す</b>方式です（設定 → Siri → 「Siriと音声入力」をON）。</li>
-            <li>音声入力が使えない環境でも、文字入力（キーボードのマイク入力も可）で同じように答えます。</li>
+            <li><b>話しかける</b>：マイクボタン（紫の枠の丸いボタン／右下の🎙）を押して話すだけ。Mac・Windows・iPhone・Android 共通です。PCはスペースキーでも始められます。</li>
+            <li><b>アプリとして追加</b>：Windows・Mac（Chrome/Edge）はアドレスバー右の「インストール」、Mac（Safari）は「ファイル」→「Dockに追加」、iPhoneは共有ボタン →「ホーム画面に追加」、AndroidはChromeのメニュー →「ホーム画面に追加」。</li>
+            <li><b>声の聞き取りが使えないとき</b>：端末の音声入力で話せます（Windows：Win＋H／Mac：fnキー2回／スマホ：キーボードのマイク）。</li>
+            <li><b>おまけ：ハンズフリー</b>：Chrome・Edge（PC・Android）では、ボタンなしで「イリス」と呼ぶだけで反応するモードも使えます。</li>
           </ul>
           <h3>集計を聞く</h3>
           <ul>
@@ -297,6 +367,7 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
   </main>
 </div>
 
+<button class="fab" id="fab" title="押して話しかける（PCはスペースキーでも可）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
 <script>
 (()=>{
 "use strict";
@@ -511,6 +582,7 @@ async function handle(raw){
   if(!t){const r="はい、イリスです。何を集計しましょうか？";log("ai",r);await speak(r);hot(9000);return}
   log("me",raw);
   if(/^(止めて|とめて|ストップ|静かに|黙って)|(話|喋|しゃべ)?るの(を)?(止|と)めて|ストップして/.test(t)&&!/まとめ/.test(t)){synth&&synth.cancel();const r="はい、止めますね。";log("ai",r);return speak(r)}
+  if(/困った|こまった|使い方|ヘルプ|わからない|分からない/.test(t)){const r="「困った時は」のページを開きますね。当てはまる項目を押してください。";log("ai",r);openTrouble();return speak(r)}
   if(/ありがとう|サンキュー|助かった/.test(t)){const r="どういたしまして。いつでも呼んでくださいね。";log("ai",r);return speak(r)}
   if(cfg.url&&Date.now()-lastSync>20000)await sync(true);
 
@@ -548,32 +620,61 @@ const SAFARI=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(UA);
 const CAN_ALWAYS=!!SR&&!IOS&&!SAFARI; // 常時待ち受けはChrome/Edge系のみ安定
 let rec=null,always=false,active=false,paused=false,hotUntil=0,oneShot=false;
 function setOrb(){
-  const o=$("#orb");o.classList.toggle("speak",speaking);o.classList.toggle("listen",active&&!speaking);o.classList.toggle("hot",Date.now()<hotUntil&&!speaking);
-  $("#liveDot").classList.toggle("live",always);$("#liveTxt").textContent=always?"常時待ち受け中「イリス」と呼んでください":"待機中（マイクOFF）";
-  $("#micBtn span").textContent=always?"常時待ち受けをOFF":"常時待ち受けをON";
-  $("#status").textContent=speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?"聞いています…":(typeof CAN_ALWAYS!=="undefined"&&!CAN_ALWAYS)?"丸いボタンを押してから話しかけてください。":"丸いボタンを押すか、右上の「常時待ち受け」をONにして話しかけてください。";
+  const o=$("#orb"),f=$("#fab");if(f){f.classList.toggle("listen",active&&!speaking);f.classList.toggle("speak",speaking)}o.classList.toggle("speak",speaking);o.classList.toggle("listen",active&&!speaking);o.classList.toggle("hot",Date.now()<hotUntil&&!speaking);
+  $("#liveDot").classList.toggle("live",always);$("#liveTxt").textContent=always?"ハンズフリー中「イリス」と呼んでください":active?"聞いています":"待機中";
+  $("#micBtn span").textContent=always?"ハンズフリーをOFF":"ハンズフリーをON";
+  $("#status").textContent=fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?"聞いています…":"マイクボタン（丸いボタン・右下🎙"+(IOS||/Android/.test(UA)?"":"・スペースキー")+"）を押して話しかけてください。";
+  if(fbMsg&&!active&&!speaking)$("#status").insertAdjacentHTML("beforeend",' <a href="#" onclick="openTrouble(0);return false" style="color:var(--plum);font-weight:700">くわしい方法 ›</a>');
 }
-function hot(ms){hotUntil=Date.now()+ms;setOrb();if(!always&&!active)startRec(true);setTimeout(setOrb,ms+50)}
+function hot(ms,tap){hotUntil=Date.now()+ms;setOrb();if(!always&&!active&&(tap||CAN_ALWAYS))startRec(true);setTimeout(setOrb,ms+50)}
+let fbMsg="";
+const DICT=IOS||/Android/.test(UA)?"入力欄をタップし、キーボードのマイク🎙で話して「送る」":/Windows/.test(UA)?"入力欄をクリックして［Windowsキー＋H］で話し「送る」":/Mac/.test(UA)?"入力欄をクリックして［fnキーを2回］押して話し「送る」":"入力欄に文字で入れて「送る」";
+function fallbackType(msg){ // 音声認識が使えないとき：キーボードのマイク（音声入力）へ
+  hotUntil=0;fbMsg=msg+" "+DICT+"を押してください。";setOrb();
+  const i=$("#askIn");i.focus();i.placeholder="キーボードのマイク🎙で話してください";
+}
 function startRec(single){
-  if(!SR){const r="このブラウザは音声入力に対応していません。Google Chromeで開くか、文字で入力してください。";$("#status").textContent=r;return}
+  if(!SR)return fallbackType("この画面では音声認識が使えません。");
   if(active)return;oneShot=!!single;rec=new SR();rec.lang="ja-JP";rec.interimResults=true;rec.continuous=!single&&CAN_ALWAYS;rec.maxAlternatives=3;
+  let pending="",done=false,silence=null;
+  const finish=text=>{ // 1回分の発話を処理
+    if(done||!text)return;
+    if(!(hasWake(text)||Date.now()<hotUntil||oneShot))return;
+    if(oneShot||!CAN_ALWAYS){done=true;try{rec.stop()}catch(e){}}
+    pending="";hotUntil=0;setOrb();$("#heard").textContent="🎙 "+text;
+    handle(hasWake(text)?text:"イリス "+text);
+  };
+  $("#status").textContent="マイクを準備しています…";
   rec.onstart=()=>{active=true;setOrb()};
   rec.onresult=e=>{
     let fin="",interim="";for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];
       if(res.isFinal){let best=res[0].transcript;for(let j=0;j<res.length;j++)if(hasWake(res[j].transcript)){best=res[j].transcript;break}fin+=best}else interim+=res[0].transcript}
     $("#heard").textContent=(fin||interim)?"🎙 "+(fin||interim):"";
     if(interim&&hasWake(interim)&&!(Date.now()<hotUntil)){hotUntil=Date.now()+6000;setOrb()}
-    if(fin){
-      if(hasWake(fin)||Date.now()<hotUntil||oneShot){hotUntil=0;setOrb();handle(hasWake(fin)?fin:"イリス "+fin)}
-    }
+    clearTimeout(silence);
+    if(fin){finish(fin);return}
+    pending=interim;
+    // iPhoneは「確定」が来ないことがあるので、1.5秒黙ったら確定扱い
+    silence=setTimeout(()=>finish(pending),1500);
   };
-  rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){always=false;$("#status").textContent="マイクが許可されていません。アドレスバー左の鍵マークからマイクを「許可」にしてください。"}};
-  rec.onend=()=>{active=false;setOrb();if((always||Date.now()<hotUntil)&&!paused&&!speaking)setTimeout(()=>startRec(!always),250)};
-  try{rec.start()}catch(e){}
+  rec.onerror=e=>{
+    const m={"not-allowed":IOS?"マイクが許可されていません。iPhoneの「設定」→「Safari」→「マイク」を「許可」にしてください。":"マイクが許可されていません。アドレスバー左の鍵マークからマイクを「許可」にしてください。",
+      "service-not-allowed":"この画面では音声認識が使えません。","audio-capture":"マイクが見つかりません。","network":"音声認識の通信に失敗しました。","no-speech":"声が聞き取れませんでした。もう一度、丸ボタンを押して話してください。"}[e.error];
+    if(e.error==="aborted")return;
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){always=false;return fallbackType(m)}
+    if(m){hotUntil=0;$("#status").textContent=m;setTimeout(setOrb,4000)}
+  };
+  rec.onend=()=>{
+    clearTimeout(silence);active=false;
+    if(!done&&pending)finish(pending);
+    setOrb();
+    if(always&&!paused&&!speaking)setTimeout(()=>startRec(false),250); // 一回押し方式（iPhone）は自動で再開しない
+  };
+  try{rec.start()}catch(e){fallbackType("音声認識を始められませんでした。")}
 }
 function stopRec(){always=false;hotUntil=0;if(rec){try{rec.abort()}catch(e){}}active=false;setOrb()}
 function pauseRec(){paused=true;if(rec&&active){try{rec.abort()}catch(e){}}}
-function resumeRec(){paused=false;if(always||Date.now()<hotUntil)setTimeout(()=>startRec(!always),300)}
+function resumeRec(){paused=false;if(always)setTimeout(()=>startRec(false),300)}
 
 /* ---------- UI ---------- */
 function render(){
@@ -596,8 +697,13 @@ document.addEventListener("click",e=>{
   const d=e.target.closest(".del");if(d){rows.splice(Number(d.dataset.i),1);save()}
   const n=e.target.closest(".nav");if(n){$$(".nav").forEach(x=>x.classList.toggle("on",x===n));$$(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+n.dataset.view));$("#crumbT").textContent=n.textContent.trim()}
 });
-$("#orb").onclick=()=>{if(synth)synth.cancel();speaking=false;if(always){hot(9000);return}hot(9000)};
-$("#micBtn").onclick=()=>{if(!CAN_ALWAYS&&!always){const r=SR?"この端末では、丸いボタンを押してから話してください。":"このブラウザは音声入力に対応していません。文字で入力してください。";$("#status").textContent=r;speak(r);return}if(always){stopRec();speak("待ち受けをオフにしました。")}else{always=true;startRec(false);setOrb();speak("待ち受けを始めます。イリス、と呼んでくださいね。")}};
+$("#orb").onclick=()=>{if(synth)synth.cancel();speaking=false;if(!always&&active){try{rec.abort()}catch(e){}active=false}fbMsg="";hot(9000,true)};
+$("#micBtn").onclick=()=>{if(always){stopRec();speak("ハンズフリーをオフにしました。")}else{always=true;startRec(false);setOrb();speak("ハンズフリーを始めます。イリス、と呼んでくださいね。")}};
+$("#fab").onclick=()=>$("#orb").click();
+$("#faqQ").oninput=e=>{const q=e.target.value.trim();$$("#faq details").forEach(d=>{const hit=!q||d.textContent.includes(q);d.style.display=hit?"":"none";if(q&&hit)d.open=true})};
+const openTrouble=i=>{$('.nav[data-view="trouble"]').click();if(i!=null){const d=$$("#faq details")[i];d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})}};
+window.openTrouble=openTrouble;
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();$("#orb").click()}});
 $("#askForm").onsubmit=e=>{e.preventDefault();const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";handle(hasWake(v)?v:"イリス "+v)};
 $("#replay").onclick=()=>speak($("#ansSay").textContent);
 $("#clearSample").onclick=()=>{rows=rows.filter(r=>r.src!=="見本");save()};
@@ -634,10 +740,12 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
 // --- 端末対応 ---
-if(!CAN_ALWAYS){$("#micBtn").style.display=SR?"none":"";if(!SR)$("#micBtn span").textContent="音声入力は非対応"}
+if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
-  if(!SR)t="このブラウザは音声入力に未対応です。文字入力で使えます（声で使うならChrome・Edge・Safariで開いてください）。";
-  else if(IOS)t="iPhone/iPadでは「丸いボタン」を押してから話してください。共有ボタン →「ホーム画面に追加」でアプリになります。";
+  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  if(!SR)t="このブラウザでは声の聞き取りが使えないため、"+DICT+"で話しかけられます。";
+  else if(IOS&&!standalone)t="共有ボタン →「ホーム画面に追加」で、アプリとして使えます。";
+  else if(SAFARI&&!IOS&&!standalone)t="メニューの「ファイル」→「Dockに追加」で、アプリとして使えます。";
   if(t){$("#envTxt").textContent=t;$("#envBanner").style.display="flex"}})();
 // iOSは最初のタップで音声を有効化
 const unlock=()=>{if(synth){const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u)}document.removeEventListener("touchend",unlock)};
