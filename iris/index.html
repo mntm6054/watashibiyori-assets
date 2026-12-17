@@ -180,7 +180,14 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
   .grid4,.stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}
   .form{grid-template-columns:1fr 1fr}
   h1{font-size:26px}
+  .app,.iris{grid-template-columns:minmax(0,1fr)}
+  .hero-h>*{min-width:0;max-width:100%}
+  .top{flex-wrap:wrap;gap:8px}
 }
+/* 画面の見切れ防止（どの端末・文字サイズでも横にはみ出さない） */
+html,body{overflow-x:hidden;max-width:100%;-webkit-text-size-adjust:100%}
+.main,.wrap,.iris,.iris>*,.ask,.chips{min-width:0;max-width:100%}
+h1,h2,h3,p,.chip,.btn{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -960,7 +967,7 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
-D("イリス 版20.1 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
+D("イリス 版20.2 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
 // --- 端末対応 ---
 if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
