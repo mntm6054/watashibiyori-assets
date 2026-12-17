@@ -353,7 +353,8 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
           <h3>どの端末でも同じ使い方</h3>
           <ul>
             <li><b>話しかける</b>：マイクボタン（紫の枠の丸いボタン／右下の🎙）を押して話すだけ。PCはスペースキーでも始められます。</li>
-            <li><b>Mac・Windows・iPhone・Android 共通</b>：話し終わると自動で声で答えます。待たずに答えてほしい時は、もう一度タップ（PCはスペースキー）。</li>
+            <li><b>Mac・Windows・Android</b>：話し終わると自動で声で答えます。待たずに答えてほしい時は、もう一度タップ（PCはスペースキー）。</li>
+            <li><b>iPhone・iPad</b>：🎙を押して話し、ボタンが光ったら<b>もう一度タップ</b>（または押したまま話して指を離す）。その瞬間に声で答えます。iPhoneはタップしていない時の読み上げを止める仕組みのためです。</li>
             <li><b>iPhoneで声が出ない時</b>：消音（サイレント）モードを確認してください。コントロールセンターのベルのマークに斜線が入っていたら消音です。</li>
             <li><b>アプリとして追加</b>：Windows・Mac（Chrome/Edge）はアドレスバー右の「インストール」、Mac（Safari）は「ファイル」→「Dockに追加」、iPhoneは共有ボタン →「ホーム画面に追加」、AndroidはChromeのメニュー →「ホーム画面に追加」。</li>
             <li><b>声の聞き取りが使えないとき</b>：端末の音声入力で話せます（Windows：Win＋H／Mac：fnキー2回／スマホ：キーボードのマイク）。</li>
@@ -688,14 +689,14 @@ const IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigat
 const SAFARI=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(UA);
 const CAN_ALWAYS=!!SR&&!IOS&&!SAFARI; // 常時待ち受けはChrome/Edge系のみ安定
 // Safari（iPhone・Mac）はタップした瞬間しか声を出せないため、「もう一度タップ／指を離す」で答える
-const NEED_TAP=false; // 消音モード対策で自動の読み上げも聞こえるため、全端末で「話し終わると自動で回答」に統一
+const NEED_TAP=IOS; // iPhoneは画面のマイクを使った後、タップなしの読み上げを捨てるため（実機ログで確認）、もう一度タップした瞬間に答える
 let rec=null,always=false,active=false,paused=false,hotUntil=0,oneShot=false;
 function setOrb(){
   const o=$("#orb"),f=$("#fab");if(f){f.classList.toggle("listen",active&&!speaking);f.classList.toggle("speak",speaking)}o.classList.toggle("speak",speaking);o.classList.toggle("listen",active&&!speaking);o.classList.toggle("hot",Date.now()<hotUntil&&!speaking);
   $("#liveDot").classList.toggle("live",always);$("#liveTxt").textContent=always?"ハンズフリー中「イリス」と呼んでください":active?"聞いています":"待機中";
   $("#micBtn span").textContent=always?"ハンズフリーをOFF":"ハンズフリーをON";
   o.classList.toggle("ready",!!heardText);if(f)f.classList.toggle("ready",!!heardText);
-  $("#status").textContent=heardText&&!speaking?"👆 もう一度タップすると、すぐ声で答えます（押したまま話した時は指を離す）":fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?"聞いています…（もう一度タップすると、すぐ答えます）":"マイクボタン（丸いボタン・右下🎙"+(IOS||/Android/.test(UA)?"":"・スペースキー")+"）を押して話しかけてください。";
+  $("#status").textContent=heardText&&!speaking?"👆 もう一度タップすると、すぐ声で答えます（押したまま話した時は指を離す）":fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?(NEED_TAP?"聞いています…話し終わったら、もう一度タップ":"聞いています…（もう一度タップすると、すぐ答えます）"):"マイクボタン（丸いボタン・右下🎙"+(IOS||/Android/.test(UA)?"":"・スペースキー")+"）を押して話しかけてください。";
   if(fbMsg&&!active&&!speaking)$("#status").insertAdjacentHTML("beforeend",' <a href="#" onclick="openTrouble(fbLinkIdx());return false" style="color:var(--plum);font-weight:700">くわしい方法 ›</a>');
 }
 function hot(ms,tap){hotUntil=Date.now()+ms;setOrb();if(!always&&!active&&(tap||CAN_ALWAYS))startRec(true);setTimeout(setOrb,ms+50)}
@@ -841,7 +842,7 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
-D("イリス 版16 ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
+D("イリス 版17 ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
 // --- 端末対応 ---
 if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
