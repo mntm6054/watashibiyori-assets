@@ -323,6 +323,9 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
 <ol><li>Chromeのアドレスの左にある <b>鍵マーク🔒</b> をタップ</li><li>「権限」→「マイク」を<b>オン</b>にする</li></ol></div></details>
 <details><summary><span class="qn">🔈</span>イリスの声が聞こえない</summary><div class="ans"><ol><li>端末の<b>音量</b>が下がっていないか確認する</li><li>iPhoneが<b>消音（サイレント）モード</b>になっていないか確認する。iPhone 15以降は本体横のスイッチがなく、<b>コントロールセンターのベルのマーク</b>（斜線が入っていたら消音）や、アクションボタンで切り替えます</li><li>イヤホンやBluetoothスピーカーにつながっていないか確認する</li><li>回答の右上にある「🔈 もう一度聞く」を押す</li><li>「設定・連携」→「イリスの声」で、別の声を選んで「声をテスト」を押す</li></ol>
 <div class="tip">声が出なくても、答えは画面にも文字で表示されています。</div></div></details>
+<details><summary><span class="qn">🗣</span>iPhoneで、話した後に自動で声が返ってこない（もう一度タップが必要）</summary><div class="ans"><p>iPhoneは、画面のマイクを使った後に<b>端末の読み上げ機能</b>で自動的に話すことを許していません。そこで、答えを<b>Googleの音声（音声ファイル）</b>にして流す「自動の声」を用意しています。一度設定すれば、パソコン・Androidも含め<b>全端末で同じ声が自動で返ります</b>。</p>
+<ol><li><b>Google Cloud</b>（console.cloud.google.com）を開き、Googleアカウントでログイン →「プロジェクトを作成」</li><li>「お支払い」でカードを登録（毎月<b>100万文字まで無料</b>。普段の使い方ならほぼ0円です）</li><li>上の検索で「<b>Cloud Text-to-Speech API</b>」→「有効にする」</li><li>「APIとサービス」→「認証情報」→「認証情報を作成」→「APIキー」→ 作られたキーをコピー（「キーを制限」で Cloud Text-to-Speech API だけにすると安心）</li><li>スプレッドシートの「拡張機能」→「Apps Script」を開き、<b>TTS_KEY = "</b>ここ<b>"</b> にキーを貼り付けて保存</li><li>「デプロイ」→「デプロイを管理」→ 鉛筆マーク →「新バージョン」→「デプロイ」</li><li>イリスの「設定・連携」→「接続テスト」で「自動で声を返す設定：済み ✅」と出れば完了</li></ol>
+<p>設定前でも、聞き取り後に「ピコン」と鳴ったら<b>丸ボタンをもう一度タップ</b>すれば答えが聞けます。</p></div></details>
 <details><summary><span class="qn">👂</span>聞き間違える／違う項目で答える</summary><div class="ans"><ul><li>少しゆっくり、<b>はっきり</b>話してください。周りが静かな場所だと正確になります。</li><li>項目名は、シートや画面と<b>同じ言葉</b>で話すのが確実です（例：「売上」「問い合わせ」）。</li><li>「イリス」が別の言葉に聞き間違えられる時は、「設定・連携」→「呼びかけの言葉」に、その聞き間違えた言葉をカンマで区切って追加してください（例：<code>イリス,入りす,エリス</code>）。</li><li>聞き取った言葉は、丸ボタンの横に「🎙 …」と表示されます。違っていたら、もう一度ボタンを押して言い直してください。</li></ul></div></details>
 <details><summary><span class="qn">🔍</span>「その項目は見つかりませんでした」と言われる</summary><div class="ans"><ol><li>「<b>イリス、何が集計できる？</b>」と聞くと、集計できる項目の一覧を答えます。</li><li>その一覧と同じ言葉で聞き直してください。</li><li>新しい項目を集計したい時は、スプレッドシートに<b>その項目の数字を1行以上</b>入れてください。次に質問した時に自動で読み込まれます。</li></ol></div></details>
 <details><summary><span class="qn">🧮</span>集計の数字がおかしい／0になる</summary><div class="ans"><ul><li><b>期間</b>を確認してください。何も言わないと「今月」で集計します。「先月の」「今週の」「これまでの」などを付けて聞けます。</li><li>画面上部に「見本データ」の黄色いお知らせが出ていたら、<b>見本の数字が混ざっています</b>。「見本を消す」を押してください。</li><li>シートの<b>日付</b>は「2026/12/01」のような形で入れてください。「12月1日」だけだと年が分からず読めません。</li><li>シートの<b>数値</b>の欄に「約」「～」などの文字が入っていると、読み飛ばされることがあります。</li><li>シートを直したのに反映されない時は、「設定・連携」→「今すぐ読み込む」を押してください。</li></ul></div></details>
@@ -548,7 +551,7 @@ async function sync(quiet){
     if(isGAS()){
       const j=await (await fetch(gasURL({a:"list"}),{cache:"no-store"})).json();
       if(!j.ok)throw new Error(j.error||"エラー");
-      data=j.items.map(x=>Object.assign(x,{src:"シート"}));
+      data=j.items.map(x=>Object.assign(x,{src:"シート"}));ttsCloud=!!j.tts;LS.set("tts",ttsCloud);
     }else{
       const t=await (await fetch(cfg.url,{cache:"no-store"})).text();
       try{const j=JSON.parse(t);data=(Array.isArray(j)?j:j.items||j.rows||[]).map(x=>({date:String(x.date).slice(0,10).replace(/\//g,"-"),category:x.category||x.item||x.項目,value:Number(x.value??x.数値),unit:x.unit||x.単位||"",src:"外部"})).filter(x=>x.category&&!isNaN(x.value))}
@@ -558,6 +561,7 @@ async function sync(quiet){
   catch(e){if(!quiet)syncMsg("⚠ 読み込めませんでした："+(e.message||"")+"（URL・合言葉・デプロイの「アクセス：全員」を確認してください）");return false}
 }
 let lastSync=0;
+let ttsCloud=LS.get("tts",false); // スプレッドシート側で「自動で声を返す」設定（Google Cloudの読み上げ）が済んでいるか
 // 記録：シート連携中はシートへ書き込み、失敗したらこの端末に保存
 async function addRecord(r){
   if(isGAS()){
@@ -614,6 +618,12 @@ async function speak(text,tapped){
     setSession("playback");if(IOS){keepAudioOn();await wait(250)}
   }
   if(my!==speakSeq)return;
+  if(ttsCloud&&isGAS()){ // クラウドの声が使える時はそちらで（全端末で同じ声・iPhoneも自動で鳴る）
+    const ok=await cloudSpeak(text,my);
+    if(my!==speakSeq)return;
+    if(ok){keepAudioOff();speaking=false;setOrb();resumeRec();return}
+    D("端末の声で読み上げます");
+  }
   const chunks=text.match(/[^。！？]+[。！？]?/g)||[text];let started=false;
   const mkU=c=>{const u=new SpeechSynthesisUtterance(c);u.lang="ja-JP";u.rate=cfg.rate;u.pitch=1.08;u.volume=1;
     // iPhone対策③：自分で選んだ声だけ使う（自動で選んだ声が使えないと無音になるため）
@@ -638,6 +648,25 @@ async function speak(text,tapped){
   if(IOS&&!tapped){const sb=$("#sayBtn");sb.classList.add("pulse");if($("#v-home").classList.contains("on"))sb.scrollIntoView({behavior:"smooth",block:"center"})}
 }
 
+// クラウドの声：答えを音声ファイル（MP3）にして再生する（iPhoneでもタップなしで鳴る）
+let ttsEl=null;
+async function cloudSpeak(text,my){
+  D("クラウドの声：準備中");$("#status").textContent="声を準備しています…";
+  try{
+    const j=await (await fetch(gasURL({a:"tts",text}),{cache:"no-store"})).json();
+    if(!j.ok)throw new Error(j.error||"失敗");
+    if(my!==speakSeq)return true;
+    const el=IOS?silentEl:(ttsEl||(ttsEl=new Audio()));
+    if(IOS)silentURL();
+    el.pause();el.loop=false;el.onended=null;el.src="data:audio/mpeg;base64,"+j.audio;
+    $("#status").textContent="イリスが話しています…";
+    await el.play();D("▶ クラウドの声：再生開始"+(j.cached?"（保存済みの声）":""));
+    await new Promise(r=>{const t=setTimeout(r,4000+text.length*300);el.onended=el.onerror=()=>{clearTimeout(t);r()}});
+    el.onended=el.onerror=null;if(IOS)el.src=silentURL();D("■ クラウドの声：終了");return true;
+  }catch(e){D("✖ クラウドの声："+(e.message||e.name));return false}
+}
+function stopCloud(){try{(IOS?silentEl:ttsEl)&&(IOS?silentEl:ttsEl).pause()}catch(e){}}
+
 /* ---------- brain ---------- */
 function log(who,text){
   const L=$("#log");if(L.querySelector(".empty"))L.innerHTML="";
@@ -655,7 +684,7 @@ async function handle(raw,gesture){
   let t=stripWake(raw);
   if(!t){const r="はい、イリスです。何を集計しましょうか？";log("ai",r);await speak(r);hot(9000);return}
   log("me",raw);
-  if(/^(止めて|とめて|ストップ|静かに|黙って)|(話|喋|しゃべ)?るの(を)?(止|と)めて|ストップして/.test(t)&&!/まとめ/.test(t)){synth&&synth.cancel();const r="はい、止めますね。";log("ai",r);return speak(r)}
+  if(/^(止めて|とめて|ストップ|静かに|黙って)|(話|喋|しゃべ)?るの(を)?(止|と)めて|ストップして/.test(t)&&!/まとめ/.test(t)){synth&&synth.cancel();stopCloud();const r="はい、止めますね。";log("ai",r);return speak(r)}
   if(/困った|こまった|使い方|ヘルプ|わからない|分からない/.test(t)){const r="「困った時は」のページを開きますね。当てはまる項目を押してください。";log("ai",r);openTrouble();return speak(r)}
   if(/ありがとう|サンキュー|助かった/.test(t)){const r="どういたしまして。いつでも呼んでくださいね。";log("ai",r);return speak(r)}
   if(cfg.url&&Date.now()-lastSync>20000){if(gesture)sync(true);else await sync(true)} // タップで答える時は待たずに手元のデータで即答
@@ -698,14 +727,16 @@ const IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigat
 const SAFARI=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(UA);
 const CAN_ALWAYS=!!SR&&!IOS&&!SAFARI; // 常時待ち受けはChrome/Edge系のみ安定
 // Safari（iPhone・Mac）はタップした瞬間しか声を出せないため、「もう一度タップ／指を離す」で答える
-const NEED_TAP=IOS; // iPhoneは画面のマイクを使った後、タップなしの読み上げを捨てるため（実機ログで確認）、もう一度タップした瞬間に答える
+// iPhoneは画面のマイクを使った後、タップなしの「読み上げ機能」を捨てる（実機ログで確認）。
+// ただし音声ファイルなら鳴るので、クラウドの声が使える時は自動で答え、使えない時だけ「もう一度タップ」で答える
+const needTap=()=>IOS&&!(ttsCloud&&isGAS());
 let rec=null,always=false,active=false,paused=false,hotUntil=0,oneShot=false;
 function setOrb(){
   const o=$("#orb"),f=$("#fab");if(f){f.classList.toggle("listen",active&&!speaking);f.classList.toggle("speak",speaking)}o.classList.toggle("speak",speaking);o.classList.toggle("listen",active&&!speaking);o.classList.toggle("hot",Date.now()<hotUntil&&!speaking);
   $("#liveDot").classList.toggle("live",always);$("#liveTxt").textContent=always?"ハンズフリー中「イリス」と呼んでください":active?"聞いています":"待機中";
   $("#micBtn span").textContent=always?"ハンズフリーをOFF":"ハンズフリーをON";
   o.classList.toggle("ready",!!heardText);if(f)f.classList.toggle("ready",!!heardText);
-  $("#status").textContent=heardText&&!speaking?"👆 もう一度タップすると、すぐ声で答えます（押したまま話した時は指を離す）":fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?(NEED_TAP?"聞いています…話し終わったら、もう一度タップ":"聞いています…（もう一度タップすると、すぐ答えます）"):"マイクボタン（丸いボタン・右下🎙"+(IOS||/Android/.test(UA)?"":"・スペースキー")+"）を押して話しかけてください。";
+  $("#status").textContent=heardText&&!speaking?"👆 もう一度タップすると、すぐ声で答えます（押したまま話した時は指を離す）":fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?(needTap()?"聞いています…話し終わったら、もう一度タップ":"聞いています…（もう一度タップすると、すぐ答えます）"):"マイクボタン（丸いボタン・右下🎙"+(IOS||/Android/.test(UA)?"":"・スペースキー")+"）を押して話しかけてください。";
   if(fbMsg&&!active&&!speaking)$("#status").insertAdjacentHTML("beforeend",' <a href="#" onclick="openTrouble(fbLinkIdx());return false" style="color:var(--plum);font-weight:700">くわしい方法 ›</a>');
 }
 function hot(ms,tap){hotUntil=Date.now()+ms;setOrb();if(!always&&!active&&(tap||CAN_ALWAYS))startRec(true);setTimeout(setOrb,ms+50)}
@@ -724,7 +755,8 @@ function startRec(single){
     if(!(hasWake(text)||Date.now()<hotUntil||oneShot))return;
     if(oneShot||!CAN_ALWAYS){done=true;try{rec.stop()}catch(e){}}
     pending="";hotUntil=0;$("#heard").textContent="🎙 "+text;
-    if(NEED_TAP){heardText=text;setOrb();setSession("playback");setTimeout(playChime,350);return} // 答えはタップの瞬間に（合図音はタップなしで鳴るかの確認も兼ねる）
+    if(needTap()){heardText=text;setOrb();setSession("playback");setTimeout(playChime,350);return} // 答えはタップの瞬間に
+    if(IOS){setSession("playback");playChime()} // 「聞き取りました」の合図
     setOrb();handle(hasWake(text)?text:"イリス "+text);
   };
   rec.getText=()=>pending||"";
@@ -788,7 +820,7 @@ document.addEventListener("click",e=>{
 const IOS_DICT=false; // 原因は消音モードだったため、iPhoneも画面のマイクで話せる形に戻す
 function startDictation(){const i=$("#askIn");i.value="";i.placeholder="キーボードの🎙を押して話してください";i.focus();i.scrollIntoView({behavior:"smooth",block:"center"});
   fbLink=0;fbMsg="⌨️ キーボードの🎙（マイク）を押して話し、「送信」を押すと、すぐ声で答えます。";setOrb()}
-function startListening(){if(synth)synth.cancel();speaking=false;heardText="";if(!always&&active){try{rec.abort()}catch(e){}active=false}fbMsg="";$("#sayBtn").classList.remove("pulse");if(IOS){keepAudioOn();setTimeout(keepAudioOff,300)}hot(9000,true)} // タップの瞬間に無音再生を許可しておき、答える時に再び流す
+function startListening(){if(synth)synth.cancel();stopCloud();speakSeq++;speaking=false;heardText="";if(!always&&active){try{rec.abort()}catch(e){}active=false}fbMsg="";$("#sayBtn").classList.remove("pulse");if(IOS){keepAudioOn();setTimeout(keepAudioOff,300)}hot(9000,true)} // タップの瞬間に無音再生を許可しておき、答える時に再び流す
 function answerNow(){ // タップ（ユーザー操作）の瞬間に集計して読み上げる
   const text=heardText||(rec&&active&&rec.getText?rec.getText():"");
   heardText="";if(rec&&rec.cancelPending)rec.cancelPending();if(rec&&active){try{rec.abort()}catch(e){}active=false}hotUntil=0;
@@ -833,7 +865,8 @@ $("#sTest").onclick=async()=>{cfg.url=$("#sUrl").value.trim();cfg.key=$("#sKey")
   if(!isGAS())return sync(false);
   try{const j=await (await fetch(gasURL({a:"ping"}),{cache:"no-store"})).json();
     if(!j.ok)return syncMsg("⚠ "+j.error);
-    syncMsg(`✅ 接続できました：「${j.name}」${j.count}件／項目：${j.categories.join("、")||"（まだありません）"}`);
+    ttsCloud=!!j.tts;LS.set("tts",ttsCloud);
+    syncMsg(`✅ 接続できました：「${j.name}」${j.count}件／項目：${j.categories.join("、")||"（まだありません）"}／自動で声を返す設定：${j.tts?"済み ✅":"まだ（困った時は…を参照）"}`);
     await sync(true);
     if(rows.some(r=>r.src==="見本")&&confirm("シートとつながりました。見本データを消しますか？")){rows=rows.filter(r=>r.src!=="見本");save()}
     speak("スプレッドシートとつながりました。");
@@ -851,7 +884,7 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
-D("イリス 版18 ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
+D("イリス 版19 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
 // --- 端末対応 ---
 if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
