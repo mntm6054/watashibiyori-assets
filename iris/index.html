@@ -321,7 +321,7 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
 <ol><li>「設定」アプリ →「アプリ」→「Safari」→「マイク」</li><li><b>「確認」または「許可」</b>にする</li><li>イリスを一度閉じて、開き直す</li></ol>
 <span class="os">Android</span>
 <ol><li>Chromeのアドレスの左にある <b>鍵マーク🔒</b> をタップ</li><li>「権限」→「マイク」を<b>オン</b>にする</li></ol></div></details>
-<details><summary><span class="qn">🔈</span>イリスの声が聞こえない</summary><div class="ans"><ol><li>端末の<b>音量</b>が下がっていないか確認する</li><li>iPhoneは本体横の<b>消音スイッチ（マナーモード）</b>を解除する</li><li>イヤホンやBluetoothスピーカーにつながっていないか確認する</li><li>回答の右上にある「🔈 もう一度聞く」を押す</li><li>「設定・連携」→「イリスの声」で、別の声を選んで「声をテスト」を押す</li></ol>
+<details><summary><span class="qn">🔈</span>イリスの声が聞こえない</summary><div class="ans"><ol><li>端末の<b>音量</b>が下がっていないか確認する</li><li>iPhoneが<b>消音（サイレント）モード</b>になっていないか確認する。iPhone 15以降は本体横のスイッチがなく、<b>コントロールセンターのベルのマーク</b>（斜線が入っていたら消音）や、アクションボタンで切り替えます</li><li>イヤホンやBluetoothスピーカーにつながっていないか確認する</li><li>回答の右上にある「🔈 もう一度聞く」を押す</li><li>「設定・連携」→「イリスの声」で、別の声を選んで「声をテスト」を押す</li></ol>
 <div class="tip">声が出なくても、答えは画面にも文字で表示されています。</div></div></details>
 <details><summary><span class="qn">👂</span>聞き間違える／違う項目で答える</summary><div class="ans"><ul><li>少しゆっくり、<b>はっきり</b>話してください。周りが静かな場所だと正確になります。</li><li>項目名は、シートや画面と<b>同じ言葉</b>で話すのが確実です（例：「売上」「問い合わせ」）。</li><li>「イリス」が別の言葉に聞き間違えられる時は、「設定・連携」→「呼びかけの言葉」に、その聞き間違えた言葉をカンマで区切って追加してください（例：<code>イリス,入りす,エリス</code>）。</li><li>聞き取った言葉は、丸ボタンの横に「🎙 …」と表示されます。違っていたら、もう一度ボタンを押して言い直してください。</li></ul></div></details>
 <details><summary><span class="qn">🔍</span>「その項目は見つかりませんでした」と言われる</summary><div class="ans"><ol><li>「<b>イリス、何が集計できる？</b>」と聞くと、集計できる項目の一覧を答えます。</li><li>その一覧と同じ言葉で聞き直してください。</li><li>新しい項目を集計したい時は、スプレッドシートに<b>その項目の数字を1行以上</b>入れてください。次に質問した時に自動で読み込まれます。</li></ol></div></details>
@@ -582,6 +582,9 @@ const silentEl=(()=>{const n=2400,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
   const a=new Audio(URL.createObjectURL(new Blob([b],{type:"audio/wav"})));a.setAttribute("playsinline","");a.preload="auto";return a})();
 const playSilent=()=>{try{silentEl.currentTime=0;return silentEl.play().catch(()=>{})}catch(e){return Promise.resolve()}};
+// iPhone対策⑤：消音（サイレント）モードでも聞こえるよう、読み上げ中は無音の音声を「音楽と同じ扱い」で流し続ける
+const keepAudioOn=()=>{if(!IOS)return;try{silentEl.loop=true;silentEl.currentTime=0;const pr=silentEl.play();if(pr)pr.then(()=>D("無音再生：開始（消音モード対策）")).catch(e=>D("無音再生：失敗 "+e.name))}catch(e){D("無音再生：失敗 "+e.message)}};
+const keepAudioOff=()=>{if(!IOS)return;try{silentEl.pause();silentEl.loop=false}catch(e){}};
 let speakSeq=0,gestureNow=false,heardText="";
 async function speak(text,tapped){
   tapped=tapped||gestureNow;lastSpeech=text;if(!synth)return;
@@ -590,13 +593,14 @@ async function speak(text,tapped){
   // iPhone対策①：止める命令の直後に話させると無音になるので、必要な時だけ止めて少し待つ
   D(`読み上げ依頼（${tapped?"タップの瞬間":"自動"}） ${S_()} 文字数=${text.length}`);
   if(tapped){ // ボタンを押した時：その場ですぐ話す
+    keepAudioOn();
     if(synth.speaking||synth.pending){synth.cancel();D("前の読み上げを中止")}
   }else{
     if(synth.speaking||synth.pending){synth.cancel();await wait(150)}
     // iPhone対策②：マイクの聞き取りが完全に終わるまで待ち、録音状態が切り替わる時間をおく
     for(let k=0;k<30&&active;k++)await wait(50);
     await wait(IOS?500:60);
-    if(IOS){await playSilent();await wait(250)}
+    if(IOS){keepAudioOn();await wait(250)}
   }
   if(my!==speakSeq)return;
   const chunks=text.match(/[^。！？]+[。！？]?/g)||[text];let started=false;
@@ -619,7 +623,7 @@ async function speak(text,tapped){
     });
   }
   if(my!==speakSeq)return;
-  speaking=false;setOrb();resumeRec();
+  keepAudioOff();speaking=false;setOrb();resumeRec();
   if(IOS&&!tapped){const sb=$("#sayBtn");sb.classList.add("pulse");if($("#v-home").classList.contains("on"))sb.scrollIntoView({behavior:"smooth",block:"center"})}
 }
 
