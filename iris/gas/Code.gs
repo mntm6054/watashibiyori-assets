@@ -27,6 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
+const VERSION_ = "20.3";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -54,7 +55,7 @@ function doGet(e) {
     if (p.a === "ping") {
       const cats = {};
       all.forEach(function (r) { cats[r.category] = 1; });
-      return out_({ ok: true, count: all.length, categories: Object.keys(cats), name: book_().getName(), tts: tts, sns: sns.errors });
+      return out_({ ok: true, count: all.length, categories: Object.keys(cats), name: book_().getName(), tts: tts, sns: sns.errors, v: VERSION_ });
     }
     return out_({ ok: true, items: all, posts: sns.posts, tts: tts, sns: sns.errors });
   } catch (err) {
@@ -156,12 +157,12 @@ function readSns_() {
       const col = function (head, re) { for (let i = 0; i < head.length; i++) if (re.test(String(head[i]))) return i; return -1; };
       const jt = ss.getSheetByName("実績");
       if (jt && jt.getLastRow() > 1) {
-        const v = jt.getDataRange().getValues(), h = v[0];
+        const rg = jt.getDataRange(), v = rg.getValues(), dv = rg.getDisplayValues(), h = v[0];
         const cD = col(h, /^投稿日時|^日時|^日付/), cB = col(h, /^本文/), cV = col(h, /^表示$/), cL = col(h, /^いいね$/), cC = col(h, /^コメント$/), cN = col(h, /管理番号/);
         for (let i = 1; i < v.length; i++) {
-          const raw = v[i][cD], date = toDate_(raw, tz);
+          const shown = String(dv[i][cD] || ""), date = toDate_(shown, tz) || toDate_(v[i][cD], tz); // シートに見えている日時をそのまま使う（時間帯のずれを防ぐ）
           if (!date) continue;
-          const time = raw instanceof Date ? Utilities.formatDate(raw, tz, "HH:mm") : ((String(raw).match(/(\d{1,2}:\d{2})/) || [])[1] || "");
+          const time = (shown.match(/(\d{1,2}:\d{2})/) || [])[1] || "";
           const views = toNum_(v[i][cV]), likes = toNum_(v[i][cL]), cm = toNum_(v[i][cC]);
           res.items.push({ date: date, category: nm + "の投稿数", value: 1, unit: "本", src: nm });
           if (views !== null) res.items.push({ date: date, category: nm + "の表示", value: views, unit: "回", src: nm });
@@ -172,9 +173,9 @@ function readSns_() {
       }
       const dt = ss.getSheetByName("日次");
       if (dt && dt.getLastRow() > 1) {
-        const v = dt.getDataRange().getValues(), h = v[0], cD = col(h, /^日付/), cF = col(h, /フォロワー/);
+        const rg = dt.getDataRange(), v = rg.getValues(), dv = rg.getDisplayValues(), h = v[0], cD = col(h, /^日付/), cF = col(h, /フォロワー/);
         for (let i = 1; i < v.length; i++) {
-          const date = toDate_(v[i][cD], tz), f = toNum_(v[i][cF]);
+          const date = toDate_(String(dv[i][cD] || ""), tz) || toDate_(v[i][cD], tz), f = toNum_(v[i][cF]);
           if (date && f !== null) res.items.push({ date: date, category: nm + "のフォロワー", value: f, unit: "人", src: nm, last: true });
         }
       }
