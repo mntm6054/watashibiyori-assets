@@ -126,6 +126,8 @@ h1{font-family:"Noto Serif JP";font-weight:600;font-size:34px;margin:0;letter-sp
 .msg.ai .t{opacity:1;color:var(--sub)}
 .sayBtn{display:none;margin:8px auto 0;border:1px solid var(--plum);background:#fff;color:var(--plum);border-radius:999px;padding:8px 18px;font-weight:700;font-size:14px}
 .sayBtn.on{display:inline-flex;gap:6px;align-items:center}
+.sayBtn.pulse{background:var(--plum);color:#fff;font-size:16px;padding:12px 24px;animation:sayp 1.2s ease-in-out infinite}
+@keyframes sayp{0%,100%{box-shadow:0 0 0 0 rgba(91,58,82,.45)}50%{box-shadow:0 0 0 10px rgba(91,58,82,0)}}
 .empty{color:var(--sub);font-size:12px;padding:20px 0;text-align:center}
 
 /* tables */
@@ -564,6 +566,11 @@ function loadVoices(){voices=(synth?synth.getVoices():[]).filter(v=>/ja/i.test(v
   if(!cfg.voice&&voices.length){const pref=voices.find(v=>/Nanami|Kyoko|Google 日本語|Haruka|Ayumi|O-ren/i.test(v.name))||voices[0];cfg.voice=pref.name;sel.value=pref.name}}
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// iPhone対策④：無音の音を鳴らして、録音の状態から再生の状態へ切り替える
+const silentEl=(()=>{const n=2400,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  const a=new Audio(URL.createObjectURL(new Blob([b],{type:"audio/wav"})));a.setAttribute("playsinline","");a.preload="auto";return a})();
+const playSilent=()=>{try{silentEl.currentTime=0;return silentEl.play().catch(()=>{})}catch(e){return Promise.resolve()}};
 let speakSeq=0;
 async function speak(text,tapped){
   lastSpeech=text;if(!synth)return;
@@ -576,7 +583,8 @@ async function speak(text,tapped){
     if(synth.speaking||synth.pending){synth.cancel();await wait(150)}
     // iPhone対策②：マイクの聞き取りが完全に終わるまで待ち、録音状態が切り替わる時間をおく
     for(let k=0;k<30&&active;k++)await wait(50);
-    await wait(IOS?700:60);
+    await wait(IOS?500:60);
+    if(IOS){await playSilent();await wait(250)}
   }
   if(my!==speakSeq)return;
   const chunks=text.match(/[^。！？]+[。！？]?/g)||[text];let started=false;
@@ -594,7 +602,7 @@ async function speak(text,tapped){
   }
   if(my!==speakSeq)return;
   speaking=false;setOrb();resumeRec();
-  if(!started&&IOS){fbMsg="声が聞こえなかった時は、下の「🔈 声で聞く」をタップしてください。";setOrb();fbLink=2}
+  if(IOS&&!tapped){const sb=$("#sayBtn");sb.classList.add("pulse");if($("#v-home").classList.contains("on"))sb.scrollIntoView({behavior:"smooth",block:"center"})}
 }
 
 /* ---------- brain ---------- */
@@ -734,7 +742,7 @@ document.addEventListener("click",e=>{
   const d=e.target.closest(".del");if(d){rows.splice(Number(d.dataset.i),1);save()}
   const n=e.target.closest(".nav");if(n){$$(".nav").forEach(x=>x.classList.toggle("on",x===n));$$(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+n.dataset.view));$("#crumbT").textContent=n.textContent.trim()}
 });
-$("#orb").onclick=()=>{if(synth)synth.cancel();speaking=false;if(!always&&active){try{rec.abort()}catch(e){}active=false}fbMsg="";hot(9000,true)};
+$("#orb").onclick=()=>{if(synth)synth.cancel();speaking=false;if(!always&&active){try{rec.abort()}catch(e){}active=false}fbMsg="";$("#sayBtn").classList.remove("pulse");if(IOS)playSilent();hot(9000,true)};
 $("#micBtn").onclick=()=>{if(always){stopRec();speak("ハンズフリーをオフにしました。")}else{always=true;startRec(false);setOrb();speak("ハンズフリーを始めます。イリス、と呼んでくださいね。")}};
 $("#fab").onclick=()=>$("#orb").click();
 $("#faqQ").oninput=e=>{const q=e.target.value.trim();$$("#faq details").forEach(d=>{const hit=!q||d.textContent.includes(q);d.style.display=hit?"":"none";if(q&&hit)d.open=true})};
@@ -743,7 +751,7 @@ window.openTrouble=openTrouble;window.fbLinkIdx=()=>fbLink;
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();$("#orb").click()}});
 $("#askForm").onsubmit=e=>{e.preventDefault();const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";handle(hasWake(v)?v:"イリス "+v)};
 $("#replay").onclick=()=>speak($("#ansSay").textContent,true);
-$("#sayBtn").onclick=()=>speak(lastSpeech,true);
+$("#sayBtn").onclick=()=>{$("#sayBtn").classList.remove("pulse");speak(lastSpeech,true)};
 $("#clearSample").onclick=()=>{rows=rows.filter(r=>r.src!=="見本");save()};
 $("#addForm").onsubmit=e=>{e.preventDefault();addRecord({date:$("#fDate").value,category:$("#fCat").value.trim(),value:Number($("#fVal").value),unit:$("#fUnit").value.trim()||cats().get($("#fCat").value.trim())||"",src:"手入力"});$("#fVal").value=""};
 $("#fCat").oninput=()=>{const u=cats().get($("#fCat").value.trim());if(u!=null)$("#fUnit").value=u};
