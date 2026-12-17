@@ -750,7 +750,7 @@ async function handle(raw,gesture){
   if(/^(止めて|とめて|ストップ|静かに|黙って)|(話|喋|しゃべ)?るの(を)?(止|と)めて|ストップして/.test(t)&&!/まとめ/.test(t)){synth&&synth.cancel();stopCloud();const r="はい、止めますね。";log("ai",r);return speak(r)}
   if(/困った|こまった|使い方|ヘルプ|わからない|分からない/.test(t)){const r="「困った時は」のページを開きますね。当てはまる項目を押してください。";log("ai",r);openTrouble();return speak(r)}
   if(/ありがとう|サンキュー|助かった/.test(t)){const r="どういたしまして。いつでも呼んでくださいね。";log("ai",r);return speak(r)}
-  if(cfg.url&&Date.now()-lastSync>20000){if(gesture)sync(true);else await sync(true)} // タップで答える時は待たずに手元のデータで即答
+  if(cfg.url&&Date.now()-lastSync>20000){if(gesture||remote.length)sync(true);else await sync(true)} // 手元にデータがあれば待たずに即答し、裏で最新に更新 // タップで答える時は待たずに手元のデータで即答
 
   // record
   if(/記録|追加|つけて|付けて|入れて|登録して|メモして/.test(t)&&!/集計|結果/.test(t)){
@@ -886,7 +886,7 @@ function render(){
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
 document.addEventListener("click",e=>{
-  const q=e.target.closest("[data-q]");if(q){handle(q.dataset.q);return}
+  const q=e.target.closest("[data-q]");if(q){D("ボタン："+q.dataset.q);gestureNow=true;try{handle(q.dataset.q,true)}finally{gestureNow=false}return} // 押した瞬間に読み上げ（iPhoneはこの瞬間しか音を許さない）
   const d=e.target.closest(".del");if(d){rows.splice(Number(d.dataset.i),1);save()}
   const n=e.target.closest(".nav");if(n){$$(".nav").forEach(x=>x.classList.toggle("on",x===n));$$(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+n.dataset.view));$("#crumbT").textContent=n.textContent.trim()}
 });
@@ -960,7 +960,7 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
-D("イリス 版20 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
+D("イリス 版20.1 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
 // --- 端末対応 ---
 if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
