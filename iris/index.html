@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#5b3a52">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="イリス">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>イリス｜AI運用相棒</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@500;600&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf7f2;--panel:#fffdf9;--line:#ece5dc;--ink:#2e2a2b;--sub:#8a8186;
+  --plum:#5b3a52;--plum2:#7a5470;--lav:#efe7ee;--lav2:#e4d8e3;--rose:#c9766f;
+  --ok:#5f8a6e;--ng:#b85c5c;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-text-size-adjust:100%;background:var(--bg);color:var(--ink);font-family:"Noto Sans JP",sans-serif;font-size:14px;line-height:1.6}
+.serif{font-family:"Noto Serif JP",serif}
+button{font:inherit;cursor:pointer}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+
+/* sidebar */
+.side{background:#f4efe8;border-right:1px solid var(--line);padding:24px 16px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.brand{display:flex;gap:12px;align-items:center;margin:0 6px 26px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--plum);color:#fff;display:grid;place-items:center;font-family:"Noto Serif JP";font-size:20px;position:relative}
+.logo:after{content:"";position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--rose)}
+.brand b{font-family:"Noto Serif JP";font-size:17px;font-weight:600;display:block}
+.brand small{color:var(--sub);font-size:11px}
+.side .cap{font-size:10px;letter-spacing:.14em;color:var(--sub);margin:4px 10px 6px}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:#4d4549;border:0;background:none;text-align:left;width:100%}
+.nav.on{background:var(--lav2);font-weight:700;color:var(--plum)}
+.nav:hover{background:var(--lav)}
+.nav svg{width:17px;height:17px;flex:none}
+.side .foot{margin-top:auto;background:#ebe3d9;border-radius:14px;padding:14px;font-size:12px}
+.side .foot b{display:block;margin:6px 0 2px}
+.side .foot span{color:var(--sub);font-size:11px}
+
+/* main */
+.main{padding:0 0 60px}
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 48px;border-bottom:1px solid var(--line)}
+.crumb{font-size:12px;color:var(--sub)}.crumb b{color:var(--ink);font-weight:500}
+.pill{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;background:var(--panel);color:var(--sub);display:flex;align-items:center;gap:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:#c7bfc4}
+.dot.live{background:var(--ok);box-shadow:0 0 0 0 rgba(95,138,110,.6);animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 7px rgba(95,138,110,0)}100%{box-shadow:0 0 0 0 rgba(95,138,110,0)}}
+.wrap{max-width:1100px;margin:0 auto;padding:28px 40px}
+.hero-h{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+h1{font-family:"Noto Serif JP";font-weight:600;font-size:34px;margin:0;letter-spacing:.04em}
+.lead{color:var(--sub);font-size:12px;margin-top:4px}
+.btn{background:var(--plum);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-size:13px;font-weight:700;display:inline-flex;gap:8px;align-items:center}
+.btn:hover{background:var(--plum2)}
+.btn.ghost{background:var(--panel);color:var(--plum);border:1px solid var(--line)}
+.btn.sm{padding:7px 12px;font-size:12px}
+
+/* iris panel */
+.iris{margin-top:22px;background:linear-gradient(135deg,#f1e9f0,#ebe2ea);border:1px solid var(--lav2);border-radius:20px;padding:30px 34px;display:grid;grid-template-columns:auto 1fr;gap:30px;align-items:center;position:relative;overflow:hidden}
+.iris:before{content:"";position:absolute;right:120px;top:-140px;width:280px;height:280px;border-radius:50%;border:1px solid rgba(91,58,82,.12)}
+.orbBtn{width:118px;height:118px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff,#f3ecf2 60%,#e6d9e4);box-shadow:0 10px 30px rgba(91,58,82,.18),inset 0 0 0 1px rgba(91,58,82,.08);display:grid;place-items:center;position:relative}
+.orbBtn svg{width:38px;height:38px;color:var(--plum)}
+.orbBtn .ring{position:absolute;inset:-10px;border-radius:50%;border:1.5px solid rgba(91,58,82,.18)}
+.orbBtn.listen .ring{border-color:var(--rose);animation:ring 1.4s infinite}
+.orbBtn.hot .ring{border-color:var(--ok);border-width:3px;animation:ring .9s infinite}
+.orbBtn.speak{animation:breathe 1s ease-in-out infinite}
+@keyframes ring{0%{transform:scale(.95);opacity:1}100%{transform:scale(1.18);opacity:0}}
+@keyframes breathe{50%{transform:scale(1.05)}}
+.iris .eyebrow{font-size:10px;letter-spacing:.18em;color:var(--plum2);font-weight:700}
+.iris h2{font-family:"Noto Serif JP";font-weight:600;font-size:24px;margin:6px 0 4px;letter-spacing:.05em}
+.status{font-size:12px;color:var(--sub);min-height:20px}
+.heard{margin-top:6px;font-size:13px;color:var(--plum);min-height:22px}
+.ask{display:flex;gap:8px;margin-top:14px;max-width:640px}
+.ask input{flex:1;min-width:0;font-size:16px!important;border:1px solid var(--lav2);background:#fffdfc;border-radius:10px;padding:11px 14px;font:inherit}
+.ask input:focus{outline:2px solid var(--lav2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{border:1px solid var(--lav2);background:rgba(255,255,255,.6);border-radius:999px;padding:4px 11px;font-size:11.5px;color:var(--plum)}
+.chip:hover{background:#fff}
+
+/* cards */
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.k{display:flex;justify-content:space-between;align-items:flex-start}
+.k small{font-size:11px;color:var(--sub)}
+.k .ic{width:30px;height:30px;border-radius:8px;background:var(--lav);display:grid;place-items:center;color:var(--plum)}
+.k .ic svg{width:16px;height:16px}
+.num{font-family:"Noto Serif JP";font-size:28px;margin-top:8px}
+.num.small{font-size:22px}
+.note{font-size:10.5px;color:var(--sub)}
+.grid2{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-top:14px}
+.eb{font-size:10px;letter-spacing:.16em;color:var(--sub);font-weight:700}
+.card h3{font-family:"Noto Serif JP";font-weight:600;font-size:18px;margin:2px 0 14px}
+
+/* answer */
+.answer{display:none}
+.answer.on{display:block}
+.ans-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ans-say{font-size:15px;line-height:1.8;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.stat{background:var(--bg);border-radius:12px;padding:10px 12px}
+.stat small{font-size:10.5px;color:var(--sub);display:block}
+.stat b{font-family:"Noto Serif JP";font-size:19px;font-weight:600}
+.up{color:var(--ok)}.down{color:var(--ng)}
+.bars{display:flex;align-items:flex-end;gap:6px;height:130px;padding-top:8px;border-bottom:1px solid var(--line)}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;position:relative}
+.bar i{display:block;width:100%;max-width:34px;background:var(--lav2);border-radius:6px 6px 0 0;min-height:2px}
+.bar.cur i{background:var(--plum)}
+.bar:hover i{background:var(--plum2)}
+.bar .tip{position:absolute;bottom:calc(100% + 4px);font-size:10px;background:var(--ink);color:#fff;padding:2px 6px;border-radius:4px;white-space:nowrap;display:none}
+.bar:hover .tip{display:block}
+.lbls{display:flex;gap:6px;margin-top:4px}
+.lbls span{flex:1;text-align:center;font-size:10px;color:var(--sub);overflow:hidden;white-space:nowrap}
+
+/* log */
+.log{max-height:330px;overflow:auto;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:9px 13px;border-radius:14px;font-size:13px}
+.msg.me{align-self:flex-end;background:var(--plum);color:#fff;border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:var(--lav);border-bottom-left-radius:4px}
+.msg .t{display:block;font-size:10px;opacity:.6}
+.empty{color:var(--sub);font-size:12px;padding:20px 0;text-align:center}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-size:11px;color:var(--sub);font-weight:500}
+td.r,th.r{text-align:right}
+.del{border:0;background:none;color:var(--sub)}
+.del:hover{color:var(--ng)}
+.form{display:grid;grid-template-columns:1.2fr 1fr .8fr 1fr auto;gap:8px;margin-bottom:14px}
+.form input,.form select,.set input,.set select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit;background:#fff;width:100%}
+.set{display:grid;gap:14px;max-width:640px}
+.set label{font-size:12px;color:var(--sub);display:block;margin-bottom:4px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.banner button{white-space:nowrap;flex:none}
+.banner{background:#fff6e8;border:1px solid #f0dcb8;border-radius:12px;padding:10px 14px;font-size:12px;margin-top:14px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.view{display:none}.view.on{display:block}
+.help li{margin-bottom:6px}
+code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
+
+@media(max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:10px}
+  .brand{margin:0 8px 0 0}.side .cap,.side .foot{display:none}
+  .nav{width:auto;padding:8px 10px;font-size:12px}
+  .wrap{padding:20px 16px}.top{padding:12px 16px}
+  .iris{grid-template-columns:1fr;justify-items:center;text-align:center;padding:24px 18px}
+  .ask{margin-left:auto;margin-right:auto}.chips{justify-content:center}
+  .grid4,.stats{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}
+  .form{grid-template-columns:1fr 1fr}
+  h1{font-size:26px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><div class="logo">i</div><div><b>イリス / desk</b><small>あなたの運用室</small></div></div>
+    <div class="cap">WORKSPACE</div>
+    <button class="nav on" data-view="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>今日の相棒</button>
+    <button class="nav" data-view="data"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>集計データ</button>
+    <button class="nav" data-view="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>設定・連携</button>
+    <button class="nav" data-view="help"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5v.01"/></svg>話しかけ方</button>
+    <div class="foot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#c9766f" stroke-width="1.8"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg><b>今週の合言葉</b><span>「イリス、○○の集計結果は？」</span></div>
+  </aside>
+
+  <main class="main">
+    <div class="top">
+      <div class="crumb">iris / desk &nbsp;›&nbsp; <b id="crumbT">今日の相棒</b></div>
+      <div class="pill"><span class="dot" id="liveDot"></span><span id="liveTxt">待機中（マイクOFF）</span></div>
+    </div>
+
+    <div class="wrap">
+      <!-- HOME -->
+      <section class="view on" id="v-home">
+        <div class="hero-h">
+          <div><h1 id="greet">今日は、ここから。</h1><div class="lead">「イリス」と呼びかけると、集計して声でお答えします。</div></div>
+          <button class="btn" id="micBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>常時待ち受けをON</span></button>
+        </div>
+        <div class="banner" id="envBanner" style="display:none"><span id="envTxt"></span><button class="btn sm ghost" id="installBtn" style="display:none">アプリとして追加</button></div>
+        <div class="banner" id="sampleBanner" style="display:none"><span>いま入っているのは <b>見本データ</b> です。「集計データ」から本番の数字を入れるか、CSVを読み込んでください。</span><button class="btn sm ghost" id="clearSample">見本を消す</button></div>
+
+        <div class="iris">
+          <button class="orbBtn" id="orb" title="押して話しかける"><span class="ring"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 3l1.6 4.4L18 9l-4.4 1.6L12 15l-1.6-4.4L6 9l4.4-1.6z"/><path d="M18.5 14.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z"/></svg></button>
+          <div>
+            <div class="eyebrow">IRIS AI PARTNER · VOICE</div>
+            <h2>イリス、○○の集計結果は？</h2>
+            <div class="status" id="status">丸いボタンを押すか、右上の「常時待ち受け」をONにして話しかけてください。</div>
+            <div class="heard" id="heard"></div>
+            <form class="ask" id="askForm"><input id="askIn" placeholder="文字でもOK：例）イリス、今月の売上の集計結果は？" autocomplete="off"><button class="btn">送る</button></form>
+            <div class="chips" id="chips"></div>
+          </div>
+        </div>
+
+        <div class="grid4" id="kpis"></div>
+
+        <div class="grid2">
+          <div class="card">
+            <div class="answer" id="answer">
+              <div class="ans-head"><div><div class="eb">IRIS REPORT</div><h3 id="ansTitle">集計結果</h3></div><button class="btn sm ghost" id="replay">🔈 もう一度聞く</button></div>
+              <div class="ans-say" id="ansSay"></div>
+              <div class="stats" id="ansStats"></div>
+              <div class="bars" id="ansBars"></div>
+              <div class="lbls" id="ansLbls"></div>
+            </div>
+            <div id="ansEmpty"><div class="eb">IRIS REPORT</div><h3>まだ質問はありません</h3><div class="empty">「イリス、売上の集計結果は？」のように聞くと、ここに結果が表示されます。</div></div>
+          </div>
+          <div class="card">
+            <div class="eb">CONVERSATION</div><h3>イリスとの会話</h3>
+            <div class="log" id="log"><div class="empty">会話はここに残ります。</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DATA -->
+      <section class="view" id="v-data">
+        <h1>集計データ</h1><div class="lead">イリスが集計する元の数字です。声で「イリス、売上 3000円 記録して」でも追加できます。</div>
+        <div class="card" style="margin-top:18px">
+          <form class="form" id="addForm">
+            <input id="fCat" list="catList" placeholder="項目（例：売上）" required>
+            <input id="fVal" type="number" step="any" placeholder="数値" required>
+            <input id="fUnit" placeholder="単位（円・件）">
+            <input id="fDate" type="date" required>
+            <button class="btn">追加</button>
+          </form>
+          <datalist id="catList"></datalist>
+          <div class="row" style="margin-bottom:12px">
+            <label class="btn sm ghost">CSVを読み込む<input type="file" id="csvIn" accept=".csv,text/csv" hidden></label>
+            <button class="btn sm ghost" id="csvOut">CSVで書き出す</button>
+            <button class="btn sm ghost" id="wipe">すべて消す</button>
+          </div>
+          <div class="note" style="margin-bottom:10px">CSVの形：<code>日付,項目,数値,単位</code>（1行目は見出しでも可）例）<code>2026-12-01,売上,12000,円</code></div>
+          <div style="overflow:auto"><table><thead><tr><th>日付</th><th>項目</th><th class="r">数値</th><th>単位</th><th>出どころ</th><th></th></tr></thead><tbody id="tbody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="v-settings">
+        <h1>設定・連携</h1><div class="lead">声・外部データの設定です。この端末のブラウザにだけ保存されます。</div>
+        <div class="card set" style="margin-top:18px">
+          <div><h3 style="margin:0 0 6px">Googleスプレッドシート連携</h3>
+            <ol class="note" style="font-size:12px;line-height:1.9;padding-left:18px;margin:0">
+              <li>連携したいスプレッドシートを開く →「拡張機能」→「Apps Script」</li>
+              <li>中身を全部消して、下のボタンでコピーした連携スクリプトを貼り付け → 保存</li>
+              <li>スクリプト1行目の <code>KEY</code> を好きな合言葉に変える</li>
+              <li>「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」／実行：自分／アクセス：全員 →「デプロイ」（初回は「許可」を押す）</li>
+              <li>表示された「ウェブアプリのURL」と合言葉を下に入れて「接続テスト」</li>
+            </ol>
+            <div class="row" style="margin-top:8px"><button class="btn sm ghost" id="copyGas" type="button">連携スクリプトをコピー</button><a class="btn sm ghost" href="gas/Code.gs" target="_blank" style="text-decoration:none">スクリプトを表示</a></div>
+            <div class="note" style="margin-top:6px">シートは「日付｜項目｜数値｜単位」の縦の形でも、「日付｜売上(円)｜問い合わせ(件)…」の横の形でも読めます。声で記録した数字は「データ」シートに自動で書き込まれます。</div></div>
+          <div><label>ウェブアプリのURL（…/exec）または 公開CSVのURL</label><input id="sUrl" placeholder="https://script.google.com/macros/s/xxxx/exec"></div>
+          <div><label>合言葉（スクリプトの KEY と同じ言葉）</label><input id="sKey" placeholder="iris-0000" autocomplete="off"></div>
+          <div class="row"><button class="btn sm" id="sTest" type="button">接続テスト</button><button class="btn sm ghost" id="sSync" type="button">今すぐ読み込む</button><button class="btn sm ghost" id="sOff" type="button">連携を解除</button></div>
+          <div class="note" id="syncMsg" style="font-size:12.5px"></div>
+          <div><label>イリスの声</label><select id="sVoice"></select></div>
+          <div><label>話す速さ：<span id="rateV"></span></label><input id="sRate" type="range" min="0.7" max="1.5" step="0.05"></div>
+          <div><label>呼びかけの言葉（聞き間違い対策・カンマ区切り）</label><input id="sWake"></div>
+          <div class="row"><button class="btn sm ghost" id="testVoice">声をテスト</button></div>
+        </div>
+      </section>
+
+      <!-- HELP -->
+      <section class="view" id="v-help">
+        <h1>話しかけ方</h1><div class="lead">Google Chrome（パソコン・Android）でいちばん正確に動きます。初回はマイクの許可を「許可」にしてください。</div>
+        <div class="card help" style="margin-top:18px">
+          <h3>端末ごとの使い方</h3>
+          <ul>
+            <li><b>Windows / Mac</b>：Google Chrome または Microsoft Edge で開く → アドレスバー右の「インストール」でアプリ化。常時待ち受けOK。Macは Safari でも利用可（ボタンを押して話す）。</li>
+            <li><b>Android</b>：Chromeで開く → メニュー「ホーム画面に追加」。常時待ち受けOK。</li>
+            <li><b>iPhone / iPad</b>：Safariで開く → 共有ボタン「ホーム画面に追加」。iPhoneは仕組み上、<b>丸いボタンを押してから話す</b>方式です（設定 → Siri → 「Siriと音声入力」をON）。</li>
+            <li>音声入力が使えない環境でも、文字入力（キーボードのマイク入力も可）で同じように答えます。</li>
+          </ul>
+          <h3>集計を聞く</h3>
+          <ul>
+            <li>「イリス、<b>売上</b>の集計結果は？」 → 今月の合計・件数・平均・先月比を声で回答</li>
+            <li>「イリス、<b>先月</b>の問い合わせの集計結果は？」 「イリス、<b>今週</b>のフォロワーは？」</li>
+            <li>期間の言葉：今日／昨日／今週／先週／今月／先月／今年／去年／全部（言わなければ今月）</li>
+            <li>「イリス、<b>全部</b>の集計」 → すべての項目を順番に報告</li>
+          </ul>
+          <h3>数字を記録する</h3>
+          <ul>
+            <li>「イリス、売上 3万2千円 記録して」 「イリス、昨日の問い合わせ 3件 追加」</li>
+          </ul>
+          <h3>そのほか</h3>
+          <ul>
+            <li>「イリス、何が集計できる？」 → 項目の一覧</li>
+            <li>「イリス、ありがとう」「イリス、止めて」</li>
+            <li>常時待ち受けON中は「イリス」と呼ぶだけで反応します（緑に光ったら聞いています）。</li>
+          </ul>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script>
+(()=>{
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const LS={get:(k,d)=>{try{const v=localStorage.getItem("iris_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>localStorage.setItem("iris_"+k,JSON.stringify(v))};
+
+/* ---------- data ---------- */
+let rows=LS.get("rows",null);
+let remote=[];
+const cfg=Object.assign({url:"",voice:"",rate:1.05,wake:"イリス,いりす,アイリス,イリース,入りす,エリス,iris"},LS.get("cfg",{}));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parseD=s=>{const [y,m,d]=s.split("-").map(Number);return new Date(y,m-1,d)};
+function seed(){
+  const out=[],t=new Date();let s=7;const rnd=()=>{s=(s*9301+49297)%233280;return s/233280};
+  for(let i=0;i<75;i++){
+    const d=new Date(t);d.setDate(t.getDate()-i);const day=ymd(d);
+    if(rnd()<.55)out.push({date:day,category:"売上",value:Math.round((3000+rnd()*22000)/100)*100,unit:"円",src:"見本"});
+    if(rnd()<.6)out.push({date:day,category:"問い合わせ",value:1+Math.floor(rnd()*4),unit:"件",src:"見本"});
+    out.push({date:day,category:"LP閲覧",value:20+Math.floor(rnd()*90),unit:"回",src:"見本"});
+    if(rnd()<.5)out.push({date:day,category:"LINE登録",value:1+Math.floor(rnd()*5),unit:"人",src:"見本"});
+    if(rnd()<.4)out.push({date:day,category:"投稿",value:1+Math.floor(rnd()*2),unit:"本",src:"見本"});
+    out.push({date:day,category:"フォロワー増加",value:Math.floor(rnd()*14),unit:"人",src:"見本"});
+  }
+  return out;
+}
+if(!rows){rows=seed();LS.set("rows",rows)}
+const save=()=>{LS.set("rows",rows);render()};
+const all=()=>rows.concat(remote);
+const cats=()=>{const m=new Map();all().forEach(r=>{if(!m.has(r.category))m.set(r.category,r.unit||"")});return m};
+
+/* ---------- numbers ---------- */
+const KN={"〇":0,"零":0,"一":1,"二":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9,"两":2};
+function kanjiNum(s){ // supports 3万2千, 三千五百, 1.5万
+  s=s.replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/,/g,"");
+  let total=0,sect=0,cur=null,found=false;const big={"億":1e8,"万":1e4},small={"千":1e3,"百":100,"十":10};
+  const re=/(\d+(?:\.\d+)?)|([〇零一二三四五六七八九两])|([千百十])|([億万])/g;let m;
+  while((m=re.exec(s))){found=true;
+    if(m[1])cur=parseFloat(m[1]);else if(m[2])cur=KN[m[2]];
+    else if(m[3]){sect+=(cur==null?1:cur)*small[m[3]];cur=null}
+    else if(m[4]){total+=(sect+(cur||0))*big[m[4]];sect=0;cur=null}}
+  return found?total+sect+(cur||0):null;
+}
+function findAmount(t){
+  const m=t.match(/(-?[0-9０-９][0-9０-９,，.．]*|[〇零一二三四五六七八九两])[0-9０-９,，.．〇零一二三四五六七八九十百千万億两]*/);
+  if(!m)return null;return kanjiNum(m[0]);
+}
+const fmt=(v,u)=>{const n=Math.round(v*10)/10;return n.toLocaleString("ja-JP")+(u||"")};
+function sayNum(v,u){ // speech friendly
+  v=Math.round(v);let s="";const man=Math.floor(Math.abs(v)/10000),rest=Math.abs(v)%10000;
+  if(man)s+=man.toLocaleString()+"万";if(rest||!man)s+=rest;return (v<0?"マイナス":"")+s+(u||"");
+}
+
+/* ---------- periods ---------- */
+function period(t){
+  const now=new Date(),d0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+  const mon=d=>add(d,-((d.getDay()+6)%7));
+  const P=(label,from,to,prev,unit)=>({label,from,to,prev,unit});
+  if(/一昨日|おととい/.test(t))return P("おととい",add(d0,-2),add(d0,-1),[add(d0,-3),add(d0,-2)],"day");
+  if(/昨日|きのう/.test(t))return P("昨日",add(d0,-1),d0,[add(d0,-2),add(d0,-1)],"day");
+  if(/今日|きょう|本日/.test(t))return P("今日",d0,add(d0,1),[add(d0,-1),d0],"day");
+  if(/先週|前の週/.test(t)){const f=add(mon(d0),-7);return P("先週",f,add(f,7),[add(f,-7),f],"day")}
+  if(/今週|この1週|この一週/.test(t)){const f=mon(d0);return P("今週",f,add(f,7),[add(f,-7),f],"day")}
+  if(/(直近|過去|ここ)\s*(7|七)日|1週間|一週間/.test(t))return P("直近7日",add(d0,-6),add(d0,1),[add(d0,-13),add(d0,-6)],"day");
+  if(/(直近|過去|ここ)\s*(30|三十)日|1か月|一か月|1ヶ月|一ヶ月/.test(t))return P("直近30日",add(d0,-29),add(d0,1),[add(d0,-59),add(d0,-29)],"day");
+  const mm=t.match(/([0-9０-９]{1,2}|[一二三四五六七八九十]{1,3})月/);
+  if(mm&&!/今月|先月|来月/.test(t)){let m=kanjiNum(mm[1]);if(m>=1&&m<=12){let y=now.getFullYear();if(m-1>now.getMonth())y--;const f=new Date(y,m-1,1);return P(m+"月",f,new Date(y,m,1),[new Date(y,m-2,1),f],"day")}}
+  if(/先月|前月/.test(t)){const f=new Date(now.getFullYear(),now.getMonth()-1,1);return P("先月",f,new Date(now.getFullYear(),now.getMonth(),1),[new Date(now.getFullYear(),now.getMonth()-2,1),f],"day")}
+  if(/去年|昨年/.test(t)){const y=now.getFullYear()-1;return P("去年",new Date(y,0,1),new Date(y+1,0,1),[new Date(y-1,0,1),new Date(y,0,1)],"month")}
+  if(/今年|本年/.test(t)){const y=now.getFullYear();return P("今年",new Date(y,0,1),new Date(y+1,0,1),[new Date(y-1,0,1),new Date(y,0,1)],"month")}
+  if(/全期間|ぜんぶの期間|これまで|累計|通算/.test(t))return P("これまで",new Date(2000,0,1),add(d0,1),null,"month");
+  const f=new Date(now.getFullYear(),now.getMonth(),1);
+  return P("今月",f,new Date(now.getFullYear(),now.getMonth()+1,1),[new Date(now.getFullYear(),now.getMonth()-1,1),f],"day",true);
+}
+const inR=(r,a,b)=>{const d=parseD(r.date);return d>=a&&d<b};
+
+/* ---------- category matching ---------- */
+const ALIAS={"売上":["売り上げ","うりあげ","売上高","収益","収入","セールス","売れた"],"問い合わせ":["問合せ","問い合せ","といあわせ","お問い合わせ","相談","申し込み"],"LP閲覧":["LP","エルピー","閲覧","アクセス","ページビュー","PV","開いた数"],"LINE登録":["ライン登録","LINE","ライン","友だち追加","友達追加"],"投稿":["ポスト","発信","スレッズ","Threads"],"フォロワー増加":["フォロワー","フォロー"]};
+const norm=s=>s.toLowerCase().replace(/[\s　、。,.!?！？「」]/g,"").replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+function matchCat(t){
+  const n=norm(t),list=[...cats().keys()];let best=null,bl=0;
+  for(const c of list){
+    const keys=[c].concat(ALIAS[c]||[]);Object.entries(ALIAS).forEach(([k,v])=>{if(norm(c).includes(norm(k)))keys.push(...v)});
+    for(const k of keys){const nk=norm(k);if(nk&&n.includes(nk)&&nk.length>bl){best=c;bl=nk.length}}
+  }
+  return best;
+}
+
+/* ---------- aggregation ---------- */
+function aggregate(cat,p){
+  const unit=cats().get(cat)||"";
+  const src=all().filter(r=>r.category===cat);
+  let cur=src.filter(r=>inR(r,p.from,p.to)),fallback=false;
+  if(!cur.length&&p.label==="今月"&&src.length){p=period("全期間");cur=src.filter(r=>inR(r,p.from,p.to));fallback=true}
+  const sum=cur.reduce((a,r)=>a+Number(r.value),0);
+  const prev=p.prev?src.filter(r=>inR(r,p.prev[0],p.prev[1])):null;
+  const psum=prev?prev.reduce((a,r)=>a+Number(r.value),0):null;
+  // compare like-for-like when current period is in progress (今月/今週/今年)
+  let cmpSum=psum;const now=new Date();
+  if(prev&&p.to>now&&p.from<=now){
+    const elapsed=now-p.from;const cut=new Date(p.prev[0].getTime()+elapsed);
+    cmpSum=prev.filter(r=>parseD(r.date)<cut).reduce((a,r)=>a+Number(r.value),0);
+  }
+  const days=new Set(cur.map(r=>r.date)).size;
+  const byKey=new Map();cur.forEach(r=>{const k=p.unit==="month"?r.date.slice(0,7):r.date;byKey.set(k,(byKey.get(k)||0)+Number(r.value))});
+  let top=null;byKey.forEach((v,k)=>{if(!top||v>top[1])top=[k,v]});
+  // chart: last 8 periods of same length
+  const chart=[];const len=p.to-p.from;
+  if(p.label!=="これまで"){for(let i=7;i>=0;i--){const a=new Date(p.from.getTime()),b=new Date(p.to.getTime());
+    if(/月$|先月|今月/.test(p.label)){a.setMonth(a.getMonth()-i);b.setMonth(b.getMonth()-i)}
+    else if(/年$/.test(p.label)){a.setFullYear(a.getFullYear()-i);b.setFullYear(b.getFullYear()-i)}
+    else{a.setTime(a.getTime()-len*i);b.setTime(b.getTime()-len*i)}
+    const v=src.filter(r=>inR(r,a,b)).reduce((s,r)=>s+Number(r.value),0);
+    const lb=/年$/.test(p.label)?a.getFullYear()+"年":/月/.test(p.label)?(a.getMonth()+1)+"月":(a.getMonth()+1)+"/"+a.getDate();
+    chart.push({lb,v,cur:i===0})}}
+  else{const m=new Map();src.forEach(r=>{const k=r.date.slice(0,7);m.set(k,(m.get(k)||0)+Number(r.value))});[...m.entries()].sort().slice(-8).forEach(([k,v])=>chart.push({lb:Number(k.slice(5))+"月",v,cur:false}))}
+  return {cat,unit,p,sum,count:cur.length,days,avg:days?sum/days:0,psum,cmpSum,top,chart,fallback};
+}
+function speechFor(a){
+  const {cat,unit,p}=a;
+  if(!a.count)return `${p.label}の${cat}は、まだ記録がありません。`;
+  let s=`${a.fallback?"今月の記録はまだないので、これまでの":p.label+"の"}${cat}の集計結果です。合計は${sayNum(a.sum,unit)}、記録は${a.days}日分でした。`;
+  if(a.days>1)s+=`1日あたり平均${sayNum(a.avg,unit)}です。`;
+  if(a.cmpSum!=null&&!a.fallback){
+    const label={"今月":"先月の同じ時期","今週":"先週の同じ時期","今年":"去年の同じ時期","今日":"昨日","昨日":"おととい","先月":"その前の月","先週":"その前の週"}[p.label]||"前の期間";
+    if(a.cmpSum===0)s+=`${label}は記録がないので、比べられませんでした。`;
+    else{const r=Math.round((a.sum-a.cmpSum)/a.cmpSum*100);
+      s+=r>0?`${label}より${r}パーセント増えています。`:r<0?`${label}より${-r}パーセント減っています。`:`${label}とほぼ同じです。`}
+  }
+  if(a.top&&a.days>2){const k=a.top[0];const lb=k.length===7?Number(k.slice(5))+"月":Number(k.slice(5,7))+"月"+Number(k.slice(8))+"日";s+=`いちばん多かったのは${lb}の${sayNum(a.top[1],unit)}でした。`}
+  return s;
+}
+function showAnswer(a,text){
+  $("#ansEmpty").style.display="none";$("#answer").classList.add("on");
+  $("#ansTitle").textContent=`${a.fallback?"これまで":a.p.label}の${a.cat}`;
+  $("#ansSay").textContent=text;
+  let cmp="—";if(a.cmpSum&&!a.fallback){const r=Math.round((a.sum-a.cmpSum)/a.cmpSum*100);cmp=`<span class="${r>=0?"up":"down"}">${r>=0?"+":""}${r}%</span>`}
+  $("#ansStats").innerHTML=`<div class="stat"><small>合計</small><b>${fmt(a.sum,a.unit)}</b></div><div class="stat"><small>記録日数</small><b>${a.days}日</b></div><div class="stat"><small>1日平均</small><b>${fmt(a.avg,a.unit)}</b></div><div class="stat"><small>前の期間比</small><b>${cmp}</b></div>`;
+  const mx=Math.max(1,...a.chart.map(c=>c.v));
+  $("#ansBars").innerHTML=a.chart.map(c=>`<div class="bar ${c.cur?"cur":""}"><span class="tip">${fmt(c.v,a.unit)}</span><i style="height:${c.v/mx*100}%"></i></div>`).join("");
+  $("#ansLbls").innerHTML=a.chart.map(c=>`<span>${c.lb}</span>`).join("");
+}
+
+/* ---------- remote ---------- */
+function parseCSV(text,src){
+  const out=[];text.split(/\r?\n/).forEach(line=>{
+    const c=line.split(",").map(x=>x.trim().replace(/^"|"$/g,""));if(c.length<3)return;
+    let d=c[0].replace(/\//g,"-");const m=d.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(!m)return;
+    const v=parseFloat(c[2].replace(/[^0-9.\-]/g,""));if(isNaN(v)||!c[1])return;
+    out.push({date:`${m[1]}-${pad(m[2])}-${pad(m[3])}`,category:c[1],value:v,unit:c[3]||"",src});
+  });return out;
+}
+const isGAS=()=>/script\.google(usercontent)?\.com/.test(cfg.url);
+const gasURL=q=>cfg.url+(cfg.url.includes("?")?"&":"?")+new URLSearchParams(Object.assign({},q,{key:cfg.key||"",t:Date.now()}));
+const syncMsg=t=>{const el=$("#syncMsg");if(el)el.textContent=t};
+async function sync(quiet){
+  if(!cfg.url){remote=[];render();return true}
+  try{
+    let data;
+    if(isGAS()){
+      const j=await (await fetch(gasURL({a:"list"}),{cache:"no-store"})).json();
+      if(!j.ok)throw new Error(j.error||"エラー");
+      data=j.items.map(x=>Object.assign(x,{src:"シート"}));
+    }else{
+      const t=await (await fetch(cfg.url,{cache:"no-store"})).text();
+      try{const j=JSON.parse(t);data=(Array.isArray(j)?j:j.items||j.rows||[]).map(x=>({date:String(x.date).slice(0,10).replace(/\//g,"-"),category:x.category||x.item||x.項目,value:Number(x.value??x.数値),unit:x.unit||x.単位||"",src:"外部"})).filter(x=>x.category&&!isNaN(x.value))}
+      catch(e){data=parseCSV(t,"外部")}
+    }
+    remote=data;lastSync=Date.now();if(!quiet)syncMsg(`✅ ${data.length}件 読み込みました（${new Date().toLocaleTimeString("ja-JP")}）`);render();return true}
+  catch(e){if(!quiet)syncMsg("⚠ 読み込めませんでした："+(e.message||"")+"（URL・合言葉・デプロイの「アクセス：全員」を確認してください）");return false}
+}
+let lastSync=0;
+// 記録：シート連携中はシートへ書き込み、失敗したらこの端末に保存
+async function addRecord(r){
+  if(isGAS()){
+    remote.push(Object.assign({},r,{src:"シート"}));render();
+    try{const j=await (await fetch(gasURL({a:"add",date:r.date,category:r.category,value:r.value,unit:r.unit||"",src:r.src||"イリス"}),{cache:"no-store"})).json();if(!j.ok)throw new Error(j.error);return true}
+    catch(e){remote.pop();rows.push(r);save();log("ai","シートに書き込めなかったので、この端末に保存しました。");return false}
+  }
+  rows.push(r);save();return true;
+}
+
+/* ---------- speech out ---------- */
+const synth=window.speechSynthesis;let voices=[];let speaking=false;let lastSpeech="";
+function loadVoices(){voices=(synth?synth.getVoices():[]).filter(v=>/ja/i.test(v.lang));
+  const sel=$("#sVoice");sel.innerHTML=voices.map(v=>`<option ${v.name===cfg.voice?"selected":""}>${v.name}</option>`).join("")||"<option>（日本語の声が見つかりません）</option>";
+  if(!cfg.voice&&voices.length){const pref=voices.find(v=>/Nanami|Kyoko|Google 日本語|Haruka|Ayumi|O-ren/i.test(v.name))||voices[0];cfg.voice=pref.name;sel.value=pref.name}}
+if(synth){loadVoices();synth.onvoiceschanged=loadVoices}
+function speak(text){
+  lastSpeech=text;if(!synth)return Promise.resolve();
+  return new Promise(res=>{synth.cancel();
+    const chunks=text.match(/[^。！？]+[。！？]?/g)||[text];let i=0;speaking=true;setOrb();pauseRec();
+    const next=()=>{if(i>=chunks.length){speaking=false;setOrb();resumeRec();return res()}
+      const u=new SpeechSynthesisUtterance(chunks[i++]);u.lang="ja-JP";u.rate=cfg.rate;u.pitch=1.08;
+      const v=voices.find(v=>v.name===cfg.voice);if(v)u.voice=v;u.onend=next;u.onerror=next;synth.speak(u)};
+    next()});
+}
+
+/* ---------- brain ---------- */
+function log(who,text){
+  const L=$("#log");if(L.querySelector(".empty"))L.innerHTML="";
+  const d=document.createElement("div");d.className="msg "+who;d.innerHTML=`<span class="t">${who==="me"?"あなた":"イリス"} · ${new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"})}</span>`;
+  d.appendChild(document.createTextNode(text));L.appendChild(d);L.scrollTop=L.scrollHeight;
+}
+const wakeRe=()=>new RegExp("^.*?("+cfg.wake.split(",").map(s=>s.trim()).filter(Boolean).map(s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")(さん|ちゃん)?[、,。\\s]*","i");
+const hasWake=t=>wakeRe().test(t);
+const stripWake=t=>t.replace(wakeRe(),"").trim();
+
+async function handle(raw){
+  let t=stripWake(raw);
+  if(!t){const r="はい、イリスです。何を集計しましょうか？";log("ai",r);await speak(r);hot(9000);return}
+  log("me",raw);
+  if(/^(止めて|とめて|ストップ|静かに|黙って)|(話|喋|しゃべ)?るの(を)?(止|と)めて|ストップして/.test(t)&&!/まとめ/.test(t)){synth&&synth.cancel();const r="はい、止めますね。";log("ai",r);return speak(r)}
+  if(/ありがとう|サンキュー|助かった/.test(t)){const r="どういたしまして。いつでも呼んでくださいね。";log("ai",r);return speak(r)}
+  if(cfg.url&&Date.now()-lastSync>20000)await sync(true);
+
+  // record
+  if(/記録|追加|つけて|付けて|入れて|登録して|メモして/.test(t)&&!/集計|結果/.test(t)){
+    const cat=matchCat(t);const v=findAmount(t.replace(/(\d{1,2})月(\d{1,2})日/,""));
+    if(!cat||v==null){const r=!cat?"どの項目に記録するか、聞き取れませんでした。たとえば『売上 3000円 記録して』のように話してください。":"数字が聞き取れませんでした。もう一度お願いします。";log("ai",r);return speak(r)}
+    const d=new Date();if(/昨日|きのう/.test(t))d.setDate(d.getDate()-1);if(/一昨日|おととい/.test(t))d.setDate(d.getDate()-2);
+    const unit=cats().get(cat)||"";await addRecord({date:ymd(d),category:cat,value:v,unit,src:"声"});
+    const r=`${/昨日|きのう/.test(t)?"昨日":/一昨日|おととい/.test(t)?"おととい":"今日"}の${cat}に、${sayNum(v,unit)}を記録しました。`;log("ai",r);return speak(r)}
+
+  // list
+  if(/何が|なにが|どんな項目|項目.*(一覧|教えて)|何を集計|できること/.test(t)){
+    const r=`いま集計できるのは、${[...cats().keys()].join("、")}です。『イリス、売上の集計結果は？』のように聞いてください。`;log("ai",r);return speak(r)}
+
+  const p=period(t);
+  // everything
+  if(/(全部|すべて|全て|ぜんぶ|まとめて)/.test(t)&&!matchCat(t)){
+    const parts=[...cats().keys()].map(c=>{const a=aggregate(c,period(p.label));return `${c}は${sayNum(a.sum,a.unit)}`});
+    const r=`${p.label}のまとめです。${parts.join("、")}でした。`;log("ai",r);return speak(r)}
+
+  const cat=matchCat(t);
+  if(!cat){
+    const guess=(t.match(/^(.+?)の(集計|結果|合計|数字|状況)/)||[])[1];
+    const r=`${guess?"「"+guess.replace(/^(今月|先月|今週|先週|今日|昨日|今年|去年)の?/,"")+"」という項目は":"どの項目か"}見つかりませんでした。集計できるのは、${[...cats().keys()].join("、")}です。`;
+    log("ai",r);await speak(r);hot(9000);return}
+  const a=aggregate(cat,p);const r=speechFor(a);showAnswer(a,r);log("ai",r);return speak(r);
+}
+
+/* ---------- speech in ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const UA=navigator.userAgent;
+const IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const SAFARI=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(UA);
+const CAN_ALWAYS=!!SR&&!IOS&&!SAFARI; // 常時待ち受けはChrome/Edge系のみ安定
+let rec=null,always=false,active=false,paused=false,hotUntil=0,oneShot=false;
+function setOrb(){
+  const o=$("#orb");o.classList.toggle("speak",speaking);o.classList.toggle("listen",active&&!speaking);o.classList.toggle("hot",Date.now()<hotUntil&&!speaking);
+  $("#liveDot").classList.toggle("live",always);$("#liveTxt").textContent=always?"常時待ち受け中「イリス」と呼んでください":"待機中（マイクOFF）";
+  $("#micBtn span").textContent=always?"常時待ち受けをOFF":"常時待ち受けをON";
+  $("#status").textContent=speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?"聞いています…":(typeof CAN_ALWAYS!=="undefined"&&!CAN_ALWAYS)?"丸いボタンを押してから話しかけてください。":"丸いボタンを押すか、右上の「常時待ち受け」をONにして話しかけてください。";
+}
+function hot(ms){hotUntil=Date.now()+ms;setOrb();if(!always&&!active)startRec(true);setTimeout(setOrb,ms+50)}
+function startRec(single){
+  if(!SR){const r="このブラウザは音声入力に対応していません。Google Chromeで開くか、文字で入力してください。";$("#status").textContent=r;return}
+  if(active)return;oneShot=!!single;rec=new SR();rec.lang="ja-JP";rec.interimResults=true;rec.continuous=!single&&CAN_ALWAYS;rec.maxAlternatives=3;
+  rec.onstart=()=>{active=true;setOrb()};
+  rec.onresult=e=>{
+    let fin="",interim="";for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];
+      if(res.isFinal){let best=res[0].transcript;for(let j=0;j<res.length;j++)if(hasWake(res[j].transcript)){best=res[j].transcript;break}fin+=best}else interim+=res[0].transcript}
+    $("#heard").textContent=(fin||interim)?"🎙 "+(fin||interim):"";
+    if(interim&&hasWake(interim)&&!(Date.now()<hotUntil)){hotUntil=Date.now()+6000;setOrb()}
+    if(fin){
+      if(hasWake(fin)||Date.now()<hotUntil||oneShot){hotUntil=0;setOrb();handle(hasWake(fin)?fin:"イリス "+fin)}
+    }
+  };
+  rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){always=false;$("#status").textContent="マイクが許可されていません。アドレスバー左の鍵マークからマイクを「許可」にしてください。"}};
+  rec.onend=()=>{active=false;setOrb();if((always||Date.now()<hotUntil)&&!paused&&!speaking)setTimeout(()=>startRec(!always),250)};
+  try{rec.start()}catch(e){}
+}
+function stopRec(){always=false;hotUntil=0;if(rec){try{rec.abort()}catch(e){}}active=false;setOrb()}
+function pauseRec(){paused=true;if(rec&&active){try{rec.abort()}catch(e){}}}
+function resumeRec(){paused=false;if(always||Date.now()<hotUntil)setTimeout(()=>startRec(!always),300)}
+
+/* ---------- UI ---------- */
+function render(){
+  const c=cats();
+  $("#catList").innerHTML=[...c.keys()].map(k=>`<option value="${k}">`).join("");
+  $("#chips").innerHTML=[...c.keys()].slice(0,6).map(k=>`<button class="chip" data-q="イリス、${k}の集計結果は？">${k}の集計結果は？</button>`).join("")+`<button class="chip" data-q="イリス、今週の全部まとめて">今週の全部まとめて</button>`;
+  $("#sampleBanner").style.display=rows.some(r=>r.src==="見本")?"flex":"none";
+  // KPIs: first 4 categories this month
+  const p=period("今月");const ic=["M3 3v18h18M7 15l4-4 3 3 5-6","M4 6h16M4 12h16M4 18h10","M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z","M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"];
+  $("#kpis").innerHTML=[...c.keys()].slice(0,4).map((k,i)=>{const a=aggregate(k,p);let d="";if(a.cmpSum&&!a.fallback){const r=Math.round((a.sum-a.cmpSum)/a.cmpSum*100);d=`<span class="${r>=0?"up":"down"}">先月同時期比 ${r>=0?"+":""}${r}%</span>`}
+    return `<div class="card k-card" style="cursor:pointer" data-q="イリス、${k}の集計結果は？"><div class="k"><small>${a.fallback?"これまでの":"今月の"}${k}</small><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="${ic[i%4]}"/></svg></span></div><div class="num ${String(Math.round(a.sum)).length>6?"small":""}">${fmt(a.sum,"")}<span style="font-size:13px"> ${a.unit}</span></div><div class="note">${d||a.days+"日分の記録"}</div></div>`}).join("")||`<div class="card note">まだデータがありません。</div>`;
+  // table
+  const list=all().slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,300);
+  $("#tbody").innerHTML=list.map(r=>{const i=rows.indexOf(r);return `<tr><td>${r.date}</td><td>${esc(r.category)}</td><td class="r">${fmt(r.value,"")}</td><td>${esc(r.unit||"")}</td><td class="note">${r.src||"手入力"}</td><td>${i>=0?`<button class="del" data-i="${i}" title="削除">✕</button>`:""}</td></tr>`}).join("")||`<tr><td colspan="6" class="empty">データがありません</td></tr>`;
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+document.addEventListener("click",e=>{
+  const q=e.target.closest("[data-q]");if(q){handle(q.dataset.q);return}
+  const d=e.target.closest(".del");if(d){rows.splice(Number(d.dataset.i),1);save()}
+  const n=e.target.closest(".nav");if(n){$$(".nav").forEach(x=>x.classList.toggle("on",x===n));$$(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+n.dataset.view));$("#crumbT").textContent=n.textContent.trim()}
+});
+$("#orb").onclick=()=>{if(synth)synth.cancel();speaking=false;if(always){hot(9000);return}hot(9000)};
+$("#micBtn").onclick=()=>{if(!CAN_ALWAYS&&!always){const r=SR?"この端末では、丸いボタンを押してから話してください。":"このブラウザは音声入力に対応していません。文字で入力してください。";$("#status").textContent=r;speak(r);return}if(always){stopRec();speak("待ち受けをオフにしました。")}else{always=true;startRec(false);setOrb();speak("待ち受けを始めます。イリス、と呼んでくださいね。")}};
+$("#askForm").onsubmit=e=>{e.preventDefault();const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";handle(hasWake(v)?v:"イリス "+v)};
+$("#replay").onclick=()=>speak($("#ansSay").textContent);
+$("#clearSample").onclick=()=>{rows=rows.filter(r=>r.src!=="見本");save()};
+$("#addForm").onsubmit=e=>{e.preventDefault();addRecord({date:$("#fDate").value,category:$("#fCat").value.trim(),value:Number($("#fVal").value),unit:$("#fUnit").value.trim()||cats().get($("#fCat").value.trim())||"",src:"手入力"});$("#fVal").value=""};
+$("#fCat").oninput=()=>{const u=cats().get($("#fCat").value.trim());if(u!=null)$("#fUnit").value=u};
+$("#fDate").value=ymd(new Date());
+$("#csvIn").onchange=async e=>{const f=e.target.files[0];if(!f)return;const add=parseCSV(await f.text(),"CSV");rows=rows.concat(add);save();alert(add.length+"件 読み込みました");e.target.value=""};
+$("#csvOut").onclick=()=>{const csv="日付,項目,数値,単位\n"+rows.map(r=>[r.date,r.category,r.value,r.unit].join(",")).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download="iris_data.csv";a.click()};
+$("#wipe").onclick=()=>{if(confirm("この端末に保存したデータをすべて消します。よろしいですか？")){rows=[];save()}};
+// settings
+const saveCfg=()=>LS.set("cfg",cfg);
+$("#sUrl").value=cfg.url;$("#sRate").value=cfg.rate;$("#rateV").textContent=cfg.rate;$("#sWake").value=cfg.wake;
+$("#sUrl").onchange=e=>{cfg.url=e.target.value.trim();saveCfg()};
+$("#sKey").value=cfg.key||"";$("#sKey").onchange=e=>{cfg.key=e.target.value.trim();saveCfg()};
+$("#sTest").onclick=async()=>{cfg.url=$("#sUrl").value.trim();cfg.key=$("#sKey").value.trim();saveCfg();
+  if(!cfg.url)return syncMsg("URLを入れてください。");syncMsg("接続しています…");
+  if(!isGAS())return sync(false);
+  try{const j=await (await fetch(gasURL({a:"ping"}),{cache:"no-store"})).json();
+    if(!j.ok)return syncMsg("⚠ "+j.error);
+    syncMsg(`✅ 接続できました：「${j.name}」${j.count}件／項目：${j.categories.join("、")||"（まだありません）"}`);
+    await sync(true);
+    if(rows.some(r=>r.src==="見本")&&confirm("シートとつながりました。見本データを消しますか？")){rows=rows.filter(r=>r.src!=="見本");save()}
+    speak("スプレッドシートとつながりました。");
+  }catch(e){syncMsg("⚠ つながりませんでした。デプロイの「アクセスできるユーザー」が「全員」になっているか、URLが …/exec で終わっているか確認してください。")}};
+$("#sOff").onclick=()=>{cfg.url="";cfg.key="";$("#sUrl").value="";$("#sKey").value="";saveCfg();remote=[];render();syncMsg("連携を解除しました。")};
+$("#copyGas").onclick=async()=>{try{const t=await (await fetch("gas/Code.gs")).text();await navigator.clipboard.writeText(t);syncMsg("📋 連携スクリプトをコピーしました。Apps Scriptに貼り付けてください。")}catch(e){window.open("gas/Code.gs")}};
+setInterval(()=>{if(cfg.url&&!document.hidden)sync(true)},5*60*1000);
+$("#sSync").onclick=()=>{cfg.url=$("#sUrl").value.trim();cfg.key=$("#sKey").value.trim();saveCfg();sync(false)};
+$("#sVoice").onchange=e=>{cfg.voice=e.target.value;saveCfg()};
+$("#sRate").oninput=e=>{cfg.rate=Number(e.target.value);$("#rateV").textContent=cfg.rate;saveCfg()};
+$("#sWake").onchange=e=>{cfg.wake=e.target.value||"イリス";saveCfg()};
+$("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計のことなら、いつでも聞いてくださいね。");
+// greeting
+const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
+render();setOrb();if(cfg.url)sync(true);
+// --- 端末対応 ---
+if(!CAN_ALWAYS){$("#micBtn").style.display=SR?"none":"";if(!SR)$("#micBtn span").textContent="音声入力は非対応"}
+(()=>{let t="";
+  if(!SR)t="このブラウザは音声入力に未対応です。文字入力で使えます（声で使うならChrome・Edge・Safariで開いてください）。";
+  else if(IOS)t="iPhone/iPadでは「丸いボタン」を押してから話してください。共有ボタン →「ホーム画面に追加」でアプリになります。";
+  if(t){$("#envTxt").textContent=t;$("#envBanner").style.display="flex"}})();
+// iOSは最初のタップで音声を有効化
+const unlock=()=>{if(synth){const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u)}document.removeEventListener("touchend",unlock)};
+document.addEventListener("touchend",unlock,{once:true});
+// アプリとして追加（Chrome/Edge/Android）
+let deferred=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#installBtn").style.display="";$("#envTxt").textContent=$("#envTxt").textContent||"イリスをアプリとして追加すると、ワンタップで呼び出せます。";$("#envBanner").style.display="flex"});
+$("#installBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("#installBtn").style.display="none"};
+if("serviceWorker" in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+window.iris={handle,aggregate,period,matchCat,kanjiNum};
+})();
+</script>
+</body>
+</html>
