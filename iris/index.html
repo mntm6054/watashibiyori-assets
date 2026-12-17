@@ -551,29 +551,56 @@ function setOrb(){
   const o=$("#orb");o.classList.toggle("speak",speaking);o.classList.toggle("listen",active&&!speaking);o.classList.toggle("hot",Date.now()<hotUntil&&!speaking);
   $("#liveDot").classList.toggle("live",always);$("#liveTxt").textContent=always?"常時待ち受け中「イリス」と呼んでください":"待機中（マイクOFF）";
   $("#micBtn span").textContent=always?"常時待ち受けをOFF":"常時待ち受けをON";
-  $("#status").textContent=speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?"聞いています…":(typeof CAN_ALWAYS!=="undefined"&&!CAN_ALWAYS)?"丸いボタンを押してから話しかけてください。":"丸いボタンを押すか、右上の「常時待ち受け」をONにして話しかけてください。";
+  $("#status").textContent=fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?"聞いています…":(typeof CAN_ALWAYS!=="undefined"&&!CAN_ALWAYS)?"丸いボタンを押してから話しかけてください。":"丸いボタンを押すか、右上の「常時待ち受け」をONにして話しかけてください。";
 }
-function hot(ms){hotUntil=Date.now()+ms;setOrb();if(!always&&!active)startRec(true);setTimeout(setOrb,ms+50)}
+function hot(ms,tap){hotUntil=Date.now()+ms;setOrb();if(!always&&!active&&(tap||CAN_ALWAYS))startRec(true);setTimeout(setOrb,ms+50)}
+let fbMsg="";
+function fallbackType(msg){ // 音声認識が使えないとき：キーボードのマイク（音声入力）へ
+  hotUntil=0;fbMsg=msg+" 入力欄のキーボードのマイク🎙で話して「送る」を押してください。";setOrb();
+  const i=$("#askIn");i.focus();i.placeholder="キーボードのマイク🎙で話してください";
+}
 function startRec(single){
-  if(!SR){const r="このブラウザは音声入力に対応していません。Google Chromeで開くか、文字で入力してください。";$("#status").textContent=r;return}
+  if(!SR)return fallbackType("この画面では音声認識が使えません。");
   if(active)return;oneShot=!!single;rec=new SR();rec.lang="ja-JP";rec.interimResults=true;rec.continuous=!single&&CAN_ALWAYS;rec.maxAlternatives=3;
+  let pending="",done=false,silence=null;
+  const finish=text=>{ // 1回分の発話を処理
+    if(done||!text)return;
+    if(!(hasWake(text)||Date.now()<hotUntil||oneShot))return;
+    if(oneShot||!CAN_ALWAYS){done=true;try{rec.stop()}catch(e){}}
+    pending="";hotUntil=0;setOrb();$("#heard").textContent="🎙 "+text;
+    handle(hasWake(text)?text:"イリス "+text);
+  };
+  $("#status").textContent="マイクを準備しています…";
   rec.onstart=()=>{active=true;setOrb()};
   rec.onresult=e=>{
     let fin="",interim="";for(let i=e.resultIndex;i<e.results.length;i++){const res=e.results[i];
       if(res.isFinal){let best=res[0].transcript;for(let j=0;j<res.length;j++)if(hasWake(res[j].transcript)){best=res[j].transcript;break}fin+=best}else interim+=res[0].transcript}
     $("#heard").textContent=(fin||interim)?"🎙 "+(fin||interim):"";
     if(interim&&hasWake(interim)&&!(Date.now()<hotUntil)){hotUntil=Date.now()+6000;setOrb()}
-    if(fin){
-      if(hasWake(fin)||Date.now()<hotUntil||oneShot){hotUntil=0;setOrb();handle(hasWake(fin)?fin:"イリス "+fin)}
-    }
+    clearTimeout(silence);
+    if(fin){finish(fin);return}
+    pending=interim;
+    // iPhoneは「確定」が来ないことがあるので、1.5秒黙ったら確定扱い
+    silence=setTimeout(()=>finish(pending),1500);
   };
-  rec.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){always=false;$("#status").textContent="マイクが許可されていません。アドレスバー左の鍵マークからマイクを「許可」にしてください。"}};
-  rec.onend=()=>{active=false;setOrb();if((always||Date.now()<hotUntil)&&!paused&&!speaking)setTimeout(()=>startRec(!always),250)};
-  try{rec.start()}catch(e){}
+  rec.onerror=e=>{
+    const m={"not-allowed":IOS?"マイクが許可されていません。iPhoneの「設定」→「Safari」→「マイク」を「許可」にしてください。":"マイクが許可されていません。アドレスバー左の鍵マークからマイクを「許可」にしてください。",
+      "service-not-allowed":"この画面では音声認識が使えません。","audio-capture":"マイクが見つかりません。","network":"音声認識の通信に失敗しました。","no-speech":"声が聞き取れませんでした。もう一度、丸ボタンを押して話してください。"}[e.error];
+    if(e.error==="aborted")return;
+    if(e.error==="not-allowed"||e.error==="service-not-allowed"){always=false;return fallbackType(m)}
+    if(m){hotUntil=0;$("#status").textContent=m;setTimeout(setOrb,4000)}
+  };
+  rec.onend=()=>{
+    clearTimeout(silence);active=false;
+    if(!done&&pending)finish(pending);
+    setOrb();
+    if(always&&!paused&&!speaking)setTimeout(()=>startRec(false),250); // 一回押し方式（iPhone）は自動で再開しない
+  };
+  try{rec.start()}catch(e){fallbackType("音声認識を始められませんでした。")}
 }
 function stopRec(){always=false;hotUntil=0;if(rec){try{rec.abort()}catch(e){}}active=false;setOrb()}
 function pauseRec(){paused=true;if(rec&&active){try{rec.abort()}catch(e){}}}
-function resumeRec(){paused=false;if(always||Date.now()<hotUntil)setTimeout(()=>startRec(!always),300)}
+function resumeRec(){paused=false;if(always)setTimeout(()=>startRec(false),300)}
 
 /* ---------- UI ---------- */
 function render(){
@@ -596,7 +623,7 @@ document.addEventListener("click",e=>{
   const d=e.target.closest(".del");if(d){rows.splice(Number(d.dataset.i),1);save()}
   const n=e.target.closest(".nav");if(n){$$(".nav").forEach(x=>x.classList.toggle("on",x===n));$$(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+n.dataset.view));$("#crumbT").textContent=n.textContent.trim()}
 });
-$("#orb").onclick=()=>{if(synth)synth.cancel();speaking=false;if(always){hot(9000);return}hot(9000)};
+$("#orb").onclick=()=>{if(synth)synth.cancel();speaking=false;if(!always&&active){try{rec.abort()}catch(e){}active=false}fbMsg="";hot(9000,true)};
 $("#micBtn").onclick=()=>{if(!CAN_ALWAYS&&!always){const r=SR?"この端末では、丸いボタンを押してから話してください。":"このブラウザは音声入力に対応していません。文字で入力してください。";$("#status").textContent=r;speak(r);return}if(always){stopRec();speak("待ち受けをオフにしました。")}else{always=true;startRec(false);setOrb();speak("待ち受けを始めます。イリス、と呼んでくださいね。")}};
 $("#askForm").onsubmit=e=>{e.preventDefault();const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";handle(hasWake(v)?v:"イリス "+v)};
 $("#replay").onclick=()=>speak($("#ansSay").textContent);
