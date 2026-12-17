@@ -220,7 +220,7 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
             <div class="status" id="status">マイクボタンを押して話しかけてください。</div>
             <div class="heard" id="heard"></div>
             <button class="sayBtn" id="sayBtn" type="button">🔈 声で聞く（聞こえなかった時はタップ）</button>
-            <form class="ask" id="askForm"><input id="askIn" placeholder="文字でもOK：例）イリス、今月の売上の集計結果は？" autocomplete="off"><button class="btn">送る</button></form>
+            <form class="ask" id="askForm"><input id="askIn" placeholder="文字でもOK：例）イリス、今月の売上の集計結果は？" autocomplete="off" enterkeyhint="send" autocapitalize="off"><button class="btn">送る</button></form>
             <div class="chips" id="chips"></div>
           </div>
         </div>
@@ -350,7 +350,8 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
           <h3>どの端末でも同じ使い方</h3>
           <ul>
             <li><b>話しかける</b>：マイクボタン（紫の枠の丸いボタン／右下の🎙）を押して話すだけ。PCはスペースキーでも始められます。</li>
-            <li><b>iPhone・iPad・MacのSafari</b>：話し終わったら<b>もう一度タップ</b>（または<b>押したまま話して指を離す</b>）。その瞬間に声で答えます。ボタンが光っている時は「タップで答える準備OK」の合図です。</li>
+            <li><b>iPhone・iPad</b>：🎙を押すとキーボードが出ます → キーボードの<b>🎙（マイク）</b>を押して話す →「<b>送信</b>」を押すと、すぐ声で答えます。（iPhoneは画面側でマイクを使うと読み上げの音が消される仕組みのため、iPhone本体の音声入力を使います）</li>
+            <li><b>MacのSafari</b>：話し終わったら<b>もう一度クリック</b>。その瞬間に声で答えます。</li>
             <li><b>Windows・Android（Chrome／Edge）</b>：話し終わると自動で答えます。もう一度タップすれば、待たずにすぐ答えます。</li>
             <li><b>アプリとして追加</b>：Windows・Mac（Chrome/Edge）はアドレスバー右の「インストール」、Mac（Safari）は「ファイル」→「Dockに追加」、iPhoneは共有ボタン →「ホーム画面に追加」、AndroidはChromeのメニュー →「ホーム画面に追加」。</li>
             <li><b>声の聞き取りが使えないとき</b>：端末の音声入力で話せます（Windows：Win＋H／Mac：fnキー2回／スマホ：キーボードのマイク）。</li>
@@ -682,7 +683,7 @@ function setOrb(){
   $("#liveDot").classList.toggle("live",always);$("#liveTxt").textContent=always?"ハンズフリー中「イリス」と呼んでください":active?"聞いています":"待機中";
   $("#micBtn span").textContent=always?"ハンズフリーをOFF":"ハンズフリーをON";
   o.classList.toggle("ready",!!heardText);if(f)f.classList.toggle("ready",!!heardText);
-  $("#status").textContent=heardText&&!speaking?"👆 もう一度タップすると、すぐ声で答えます（押したまま話した時は指を離す）":fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?(NEED_TAP?"聞いています…話し終わったら、もう一度タップ":"聞いています…"):"マイクボタン（丸いボタン・右下🎙"+(IOS||/Android/.test(UA)?"":"・スペースキー")+"）を押して話しかけてください。";
+  $("#status").textContent=heardText&&!speaking?"👆 もう一度タップすると、すぐ声で答えます（押したまま話した時は指を離す）":fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?(NEED_TAP?"聞いています…話し終わったら、もう一度タップ":"聞いています…"):IOS?"🎙を押す → キーボードの🎙で話す →「送信」で、すぐ声で答えます。":"マイクボタン（丸いボタン・右下🎙"+(/Android/.test(UA)?"":"・スペースキー")+"）を押して話しかけてください。";
   if(fbMsg&&!active&&!speaking)$("#status").insertAdjacentHTML("beforeend",' <a href="#" onclick="openTrouble(fbLinkIdx());return false" style="color:var(--plum);font-weight:700">くわしい方法 ›</a>');
 }
 function hot(ms,tap){hotUntil=Date.now()+ms;setOrb();if(!always&&!active&&(tap||CAN_ALWAYS))startRec(true);setTimeout(setOrb,ms+50)}
@@ -760,6 +761,10 @@ document.addEventListener("click",e=>{
   const n=e.target.closest(".nav");if(n){$$(".nav").forEach(x=>x.classList.toggle("on",x===n));$$(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+n.dataset.view));$("#crumbT").textContent=n.textContent.trim()}
 });
 // ---- 押して話す：タップで開始→もう一度タップで回答／押したまま話して離すと回答 ----
+// iPhone：画面でマイクを使うと読み上げの音が消されるため、キーボードの音声入力（iPhone本体の機能）で話してもらう
+const IOS_DICT=IOS;
+function startDictation(){const i=$("#askIn");i.value="";i.placeholder="キーボードの🎙を押して話してください";i.focus();i.scrollIntoView({behavior:"smooth",block:"center"});
+  fbLink=0;fbMsg="⌨️ キーボードの🎙（マイク）を押して話し、「送信」を押すと、すぐ声で答えます。";setOrb()}
 function startListening(){if(synth)synth.cancel();speaking=false;heardText="";if(!always&&active){try{rec.abort()}catch(e){}active=false}fbMsg="";$("#sayBtn").classList.remove("pulse");if(IOS)playSilent();hot(9000,true)}
 function answerNow(){ // タップ（ユーザー操作）の瞬間に集計して読み上げる
   const text=heardText||(rec&&active&&rec.getText?rec.getText():"");
@@ -769,13 +774,13 @@ function answerNow(){ // タップ（ユーザー操作）の瞬間に集計し�
   try{handle(hasWake(text)?text:"イリス "+text,true)}finally{gestureNow=false}
 }
 let pressAt=0,startedByPress=false,holdDone=false;
-function pressStart(){pressAt=Date.now();holdDone=false;startedByPress=false;
+function pressStart(){if(IOS_DICT)return;pressAt=Date.now();holdDone=false;startedByPress=false;
   if(!heardText&&!(active&&!always)){startListening();startedByPress=true}}
 ["orb","fab"].forEach(id=>{const el=$("#"+id);
   el.addEventListener("pointerdown",e=>{if(e.button>0)return;pressStart()});
   // 指を離した瞬間（タッチ）＝iPhoneが声を許す瞬間。押したまま話した時はここで答える
-  el.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse"&&startedByPress&&Date.now()-pressAt>600){holdDone=true;answerNow()}});
-  el.addEventListener("click",e=>{e.preventDefault();if(holdDone){holdDone=false;return}if(!startedByPress)answerNow();startedByPress=false});
+  el.addEventListener("pointerup",e=>{if(!IOS_DICT&&e.pointerType!=="mouse"&&startedByPress&&Date.now()-pressAt>600){holdDone=true;answerNow()}});
+  el.addEventListener("click",e=>{e.preventDefault();if(IOS_DICT)return startDictation();if(holdDone){holdDone=false;return}if(!startedByPress)answerNow();startedByPress=false});
   el.addEventListener("contextmenu",e=>e.preventDefault());
 });
 $("#micBtn").onclick=()=>{if(always){stopRec();speak("ハンズフリーをオフにしました。")}else{always=true;startRec(false);setOrb();speak("ハンズフリーを始めます。イリス、と呼んでくださいね。")}};
@@ -783,7 +788,9 @@ $("#faqQ").oninput=e=>{const q=e.target.value.trim();$$("#faq details").forEach(
 const openTrouble=i=>{$('.nav[data-view="trouble"]').click();if(i!=null){const d=$$("#faq details")[i];d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})}};
 window.openTrouble=openTrouble;window.fbLinkIdx=()=>fbLink;
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();if(heardText||(active&&!always))answerNow();else startListening()}});
-$("#askForm").onsubmit=e=>{e.preventDefault();const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";handle(hasWake(v)?v:"イリス "+v)};
+$("#askForm").onsubmit=e=>{e.preventDefault();const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";fbMsg="";
+  gestureNow=true;try{handle(hasWake(v)?v:"イリス "+v,true)}finally{gestureNow=false} // 送信を押した瞬間に読み上げ
+  if(IOS)$("#askIn").blur()};
 $("#replay").onclick=()=>speak($("#ansSay").textContent,true);
 $("#sayBtn").onclick=()=>{$("#sayBtn").classList.remove("pulse");speak(lastSpeech,true)};
 $("#clearSample").onclick=()=>{rows=rows.filter(r=>r.src!=="見本");save()};
