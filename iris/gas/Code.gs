@@ -79,7 +79,7 @@ function add_(p) {
 }
 
 function readAll_() {
-  const tz = Session.getScriptTimeZone() || "Asia/Tokyo";
+  const tz = book_().getSpreadsheetTimeZone() || Session.getScriptTimeZone() || "Asia/Tokyo";
   const out = [];
   book_().getSheets().forEach(function (sh) {
     if (/^_/.test(sh.getName()) || sh.getLastRow() < 2) return;
@@ -147,11 +147,12 @@ function tts_(text) {
 
 // SNSの数字を読む（なぎ_数字記録 など）：投稿ごとの表示・いいね・コメントと、日ごとのフォロワー数
 function readSns_() {
-  const list = cfg_("SNS_SHEETS", []), tz = Session.getScriptTimeZone() || "Asia/Tokyo";
+  const list = cfg_("SNS_SHEETS", []);
   const res = { items: [], posts: [], errors: [] };
   list.forEach(function (s) {
     try {
       const ss = SpreadsheetApp.openById(s.id), nm = s.name;
+      const tz = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || "Asia/Tokyo"; // シートの時間帯で日付・時刻を読む
       const col = function (head, re) { for (let i = 0; i < head.length; i++) if (re.test(String(head[i]))) return i; return -1; };
       const jt = ss.getSheetByName("実績");
       if (jt && jt.getLastRow() > 1) {
