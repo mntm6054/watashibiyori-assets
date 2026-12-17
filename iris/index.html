@@ -274,13 +274,13 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
           <div><h3 style="margin:0 0 6px">Googleスプレッドシート連携</h3>
             <ol class="note" style="font-size:12px;line-height:1.9;padding-left:18px;margin:0">
               <li>連携したいスプレッドシートを開く →「拡張機能」→「Apps Script」</li>
-              <li>中身を全部消して、下のボタンでコピーした連携スクリプトを貼り付け → 保存</li>
-              <li>スクリプト1行目の <code>KEY</code> を好きな合言葉に変える</li>
+              <li>中身を全部消して、下の「連携スクリプトをコピー」で貼り付け → 保存</li>
+              <li>左の「ファイル」の＋ →「スクリプト」→ 名前を「<b>設定</b>」にして、「設定をコピー」で貼り付け → <code>KEY</code> を好きな合言葉に変えて保存</li>
               <li>「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」／実行：自分／アクセス：全員 →「デプロイ」（初回は「許可」を押す）</li>
               <li>表示された「ウェブアプリのURL」と合言葉を下に入れて「接続テスト」</li>
             </ol>
-            <div class="row" style="margin-top:8px"><button class="btn sm ghost" id="copyGas" type="button">連携スクリプトをコピー</button><a class="btn sm ghost" href="gas/Code.gs" target="_blank" style="text-decoration:none">スクリプトを表示</a></div>
-            <div class="note" style="margin-top:6px">シートは「日付｜項目｜数値｜単位」の縦の形でも、「日付｜売上(円)｜問い合わせ(件)…」の横の形でも読めます。声で記録した数字は「データ」シートに自動で書き込まれます。</div></div>
+            <div class="row" style="margin-top:8px"><button class="btn sm ghost" id="copyGas" type="button">連携スクリプトをコピー</button><button class="btn sm ghost" id="copySet" type="button">設定をコピー</button><a class="btn sm ghost" href="gas/Code.gs" target="_blank" style="text-decoration:none">スクリプトを表示</a></div>
+            <div class="note" style="margin-top:6px">イリスを新しくする時は「Code」だけ全部貼り替えます。「設定」（合言葉・キー）はそのままでOK。SNSの数字（例：投稿ごとの表示・いいね・フォロワー）は「設定」の <code>SNS_SHEETS</code> にシートを書くと、「イリス、今朝の報告」「今週いちばん伸びた投稿は？」で答えます。<br>シートは「日付｜項目｜数値｜単位」の縦の形でも、「日付｜売上(円)｜問い合わせ(件)…」の横の形でも読めます。声で記録した数字は「データ」シートに自動で書き込まれます。</div></div>
           <div><label>ウェブアプリのURL（…/exec）または 公開CSVのURL</label><input id="sUrl" placeholder="https://script.google.com/macros/s/xxxx/exec"></div>
           <div><label>合言葉（スクリプトの KEY と同じ言葉）</label><input id="sKey" placeholder="iris-0000" autocomplete="off"></div>
           <div class="row"><button class="btn sm" id="sTest" type="button">接続テスト</button><button class="btn sm ghost" id="sSync" type="button">今すぐ読み込む</button><button class="btn sm ghost" id="sOff" type="button">連携を解除</button></div>
@@ -324,12 +324,12 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
 <details><summary><span class="qn">🔈</span>イリスの声が聞こえない</summary><div class="ans"><ol><li>端末の<b>音量</b>が下がっていないか確認する</li><li>iPhoneが<b>消音（サイレント）モード</b>になっていないか確認する。iPhone 15以降は本体横のスイッチがなく、<b>コントロールセンターのベルのマーク</b>（斜線が入っていたら消音）や、アクションボタンで切り替えます</li><li>イヤホンやBluetoothスピーカーにつながっていないか確認する</li><li>回答の右上にある「🔈 もう一度聞く」を押す</li><li>「設定・連携」→「イリスの声」で、別の声を選んで「声をテスト」を押す</li></ol>
 <div class="tip">声が出なくても、答えは画面にも文字で表示されています。</div></div></details>
 <details><summary><span class="qn">🗣</span>iPhoneで、話した後に自動で声が返ってこない（もう一度タップが必要）</summary><div class="ans"><p>iPhoneは、画面のマイクを使った後に<b>端末の読み上げ機能</b>で自動的に話すことを許していません。そこで、答えを<b>Googleの音声（音声ファイル）</b>にして流す「自動の声」を用意しています。一度設定すれば、パソコン・Androidも含め<b>全端末で同じ声が自動で返ります</b>。</p>
-<ol><li><b>Google Cloud</b>（console.cloud.google.com）を開き、Googleアカウントでログイン →「プロジェクトを作成」</li><li>「お支払い」でカードを登録（毎月<b>100万文字まで無料</b>。普段の使い方ならほぼ0円です）</li><li>上の検索で「<b>Cloud Text-to-Speech API</b>」→「有効にする」</li><li>「APIとサービス」→「認証情報」→「認証情報を作成」→「APIキー」→ 作られたキーをコピー（「キーを制限」で Cloud Text-to-Speech API だけにすると安心）</li><li>スプレッドシートの「拡張機能」→「Apps Script」を開き、<b>TTS_KEY = "</b>ここ<b>"</b> にキーを貼り付けて保存</li><li>「デプロイ」→「デプロイを管理」→ 鉛筆マーク →「新バージョン」→「デプロイ」</li><li>イリスの「設定・連携」→「接続テスト」で「自動で声を返す設定：済み ✅」と出れば完了</li></ol>
+<ol><li><b>Google Cloud</b>（console.cloud.google.com）を開き、Googleアカウントでログイン →「プロジェクトを作成」</li><li>「お支払い」でカードを登録（毎月<b>100万文字まで無料</b>。普段の使い方ならほぼ0円です）</li><li>上の検索で「<b>Cloud Text-to-Speech API</b>」→「有効にする」</li><li>「APIとサービス」→「認証情報」→「認証情報を作成」→「APIキー」→ 作られたキーをコピー（「キーを制限」で Cloud Text-to-Speech API だけにすると安心）</li><li>スプレッドシートの「拡張機能」→「Apps Script」の「<b>設定</b>」ファイルを開き、<b>TTS_KEY = "</b>ここ<b>"</b> にキーを貼り付けて保存</li><li>「デプロイ」→「デプロイを管理」→ 鉛筆マーク →「新バージョン」→「デプロイ」</li><li>イリスの「設定・連携」→「接続テスト」で「自動で声を返す設定：済み ✅」と出れば完了</li></ol>
 <p>設定前でも、聞き取り後に「ピコン」と鳴ったら<b>丸ボタンをもう一度タップ</b>すれば答えが聞けます。</p></div></details>
 <details><summary><span class="qn">👂</span>聞き間違える／違う項目で答える</summary><div class="ans"><ul><li>少しゆっくり、<b>はっきり</b>話してください。周りが静かな場所だと正確になります。</li><li>項目名は、シートや画面と<b>同じ言葉</b>で話すのが確実です（例：「売上」「問い合わせ」）。</li><li>「イリス」が別の言葉に聞き間違えられる時は、「設定・連携」→「呼びかけの言葉」に、その聞き間違えた言葉をカンマで区切って追加してください（例：<code>イリス,入りす,エリス</code>）。</li><li>聞き取った言葉は、丸ボタンの横に「🎙 …」と表示されます。違っていたら、もう一度ボタンを押して言い直してください。</li></ul></div></details>
 <details><summary><span class="qn">🔍</span>「その項目は見つかりませんでした」と言われる</summary><div class="ans"><ol><li>「<b>イリス、何が集計できる？</b>」と聞くと、集計できる項目の一覧を答えます。</li><li>その一覧と同じ言葉で聞き直してください。</li><li>新しい項目を集計したい時は、スプレッドシートに<b>その項目の数字を1行以上</b>入れてください。次に質問した時に自動で読み込まれます。</li></ol></div></details>
 <details><summary><span class="qn">🧮</span>集計の数字がおかしい／0になる</summary><div class="ans"><ul><li><b>期間</b>を確認してください。何も言わないと「今月」で集計します。「先月の」「今週の」「これまでの」などを付けて聞けます。</li><li>画面上部に「見本データ」の黄色いお知らせが出ていたら、<b>見本の数字が混ざっています</b>。「見本を消す」を押してください。</li><li>シートの<b>日付</b>は「2026/12/01」のような形で入れてください。「12月1日」だけだと年が分からず読めません。</li><li>シートの<b>数値</b>の欄に「約」「～」などの文字が入っていると、読み飛ばされることがあります。</li><li>シートを直したのに反映されない時は、「設定・連携」→「今すぐ読み込む」を押してください。</li></ul></div></details>
-<details><summary><span class="qn">🔗</span>スプレッドシートにつながらない（接続テストで ⚠ が出る）</summary><div class="ans"><ol><li><b>URL</b>が「…/exec」で終わっているか確認（「…/edit」はスクリプトの編集画面なので違います）</li><li><b>合言葉</b>がスクリプト1行目の KEY と完全に同じか確認（大文字・小文字、スペースも区別されます）</li><li>デプロイ時の「アクセスできるユーザー」が<b>「全員」</b>になっているか確認</li><li>スクリプトを書き換えた時は、「デプロイ」→「<b>デプロイを管理</b>」→ 鉛筆マーク →「バージョン」を<b>「新バージョン」</b>にして「デプロイ」を押す（押さないと古い内容のまま動きます）</li></ol>
+<details><summary><span class="qn">🔗</span>スプレッドシートにつながらない（接続テストで ⚠ が出る）</summary><div class="ans"><ol><li><b>URL</b>が「…/exec」で終わっているか確認（「…/edit」はスクリプトの編集画面なので違います）</li><li><b>合言葉</b>が「設定」ファイルの KEY と完全に同じか確認（大文字・小文字、スペースも区別されます）</li><li>デプロイ時の「アクセスできるユーザー」が<b>「全員」</b>になっているか確認</li><li>スクリプトを書き換えた時は、「デプロイ」→「<b>デプロイを管理</b>」→ 鉛筆マーク →「バージョン」を<b>「新バージョン」</b>にして「デプロイ」を押す（押さないと古い内容のまま動きます）</li></ol>
 <div class="tip">「新しいデプロイ」をやり直すと<b>URLが変わります</b>。その場合は、イリスの「設定・連携」のURLも新しいものに入れ替えてください。</div></div></details>
 <details><summary><span class="qn">📝</span>声で記録した数字がシートに入らない</summary><div class="ans"><ul><li>まず「設定・連携」→「接続テスト」で ✅ が出るか確認してください。</li><li>つながっていない時に記録した数字は、<b>その端末の中</b>に保存され、「シートに書き込めなかったので、この端末に保存しました」と表示されます。「集計データ」画面で確認できます。</li><li>記録は「<b>項目名 ＋ 数字 ＋ 記録して</b>」の順で話すと確実です（例：「売上 3000円 記録して」）。</li></ul></div></details>
 <details><summary><span class="qn">🗑</span>間違えて記録した数字を直したい・消したい</summary><div class="ans"><ul><li><b>シートとつないでいる時</b>：スプレッドシートの「データ」シートを開き、その行を右クリック →「行を削除」。数字を書き換えてもOKです。</li><li><b>この端末に保存した数字</b>：左のメニュー「集計データ」を開き、その行の右端の <b>✕</b> を押します。</li></ul></div></details>
@@ -343,7 +343,7 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
 <details><summary><span class="qn">✋</span>「ハンズフリー」のボタンがない</summary><div class="ans"><p>ボタンを押さずに「イリス」と呼ぶだけで反応する「ハンズフリー」は、<b>Chrome・Edge（パソコン・Android）だけ</b>の機能です。iPhoneやMacのSafariでは、端末の仕組み上使えないため、ボタンを表示していません。</p>
 <p>ハンズフリーがなくても、<b>マイクボタンを押して話す</b>使い方は、すべての端末で同じようにできます。</p></div></details>
 <details><summary><span class="qn">🔄</span>画面が古いまま／動きがおかしい</summary><div class="ans"><ol><li>ページを<b>再読み込み</b>する（パソコン：<span class="kbd">F5</span>、Mac：<span class="kbd">⌘</span>＋<span class="kbd">R</span>、スマホ：画面を下に引っぱる）</li><li>アプリとして追加している場合は、アプリを<b>一度完全に閉じて</b>開き直す</li><li>それでも直らない時は、端末を再起動する</li></ol></div></details>
-<details><summary><span class="qn">🛡</span>データは安全？ほかの人に見られない？</summary><div class="ans"><ul><li>スプレッドシートの数字は、<b>合言葉を知っている人だけ</b>が読み書きできます。合言葉とウェブアプリのURLは、他の人に教えないでください。</li><li>端末に保存した数字は、<b>その端末のそのブラウザの中だけ</b>にあり、外には送られません。</li><li>合言葉を変えたい時は、スクリプト1行目の KEY を書き換えて保存 →「デプロイを管理」で新バージョンにし、イリスの「設定・連携」の合言葉も同じものに変えてください。</li></ul></div></details>
+<details><summary><span class="qn">🛡</span>データは安全？ほかの人に見られない？</summary><div class="ans"><ul><li>スプレッドシートの数字は、<b>合言葉を知っている人だけ</b>が読み書きできます。合言葉とウェブアプリのURLは、他の人に教えないでください。</li><li>端末に保存した数字は、<b>その端末のそのブラウザの中だけ</b>にあり、外には送られません。</li><li>合言葉を変えたい時は、「設定」ファイルの KEY を書き換えて保存 →「デプロイを管理」で新バージョンにし、イリスの「設定・連携」の合言葉も同じものに変えてください。</li></ul></div></details>
         </div>
         <div class="card" style="margin-top:16px"><b>それでも解決しない時は</b><div class="note" style="font-size:12.5px;margin-top:4px">どの端末・どのブラウザで、どの画面で、どんな表示が出たかをメモ（できれば画面の写真）して、管理者に連絡してください。</div></div>
       </section>
@@ -395,7 +395,7 @@ const LS={get:(k,d)=>{try{const v=localStorage.getItem("iris_"+k);return v==null
 
 /* ---------- data ---------- */
 let rows=LS.get("rows",null);
-let remote=[];
+let remote=[],snsPosts=LS.get("posts",[]);
 const cfg=Object.assign({url:"",voice:"",rate:1.05,wake:""},LS.get("cfg",{}));
 {const base="イリス,いりす,アイリス,イリース,入りす,エリス,イギリス,iris,Iris".split(",");const cur=(cfg.wake||"").split(",").map(x=>x.trim()).filter(Boolean);base.forEach(w=>{if(!cur.includes(w))cur.push(w)});cfg.wake=cur.join(",")}
 const pad=n=>String(n).padStart(2,"0");
@@ -466,21 +466,28 @@ function period(t){
 const inR=(r,a,b)=>{const d=parseD(r.date);return d>=a&&d<b};
 
 /* ---------- category matching ---------- */
-const ALIAS={"売上":["売り上げ","うりあげ","売上高","収益","収入","セールス","売れた"],"問い合わせ":["問合せ","問い合せ","といあわせ","お問い合わせ","相談","申し込み"],"LP閲覧":["LP","エルピー","閲覧","アクセス","ページビュー","PV","開いた数"],"LINE登録":["ライン登録","LINE","ライン","友だち追加","友達追加"],"投稿":["ポスト","発信","スレッズ","Threads"],"フォロワー増加":["フォロワー","フォロー"]};
+const ALIAS={"売上":["売り上げ","うりあげ","売上高","収益","収入","セールス","売れた"],"問い合わせ":["問合せ","問い合せ","といあわせ","お問い合わせ","相談","申し込み"],"LP閲覧":["LP","エルピー","閲覧","アクセス","ページビュー","PV","開いた数"],"LINE登録":["ライン登録","LINE","ライン","友だち追加","友達追加"],"投稿":["ポスト","発信","スレッズ","Threads"],"フォロワー増加":["フォロワー","フォロー"],"表示":["インプレッション","インプ","表示回数","閲覧数","ビュー","見られた数"],"いいね":["ハート","いいね数"],"コメント":["返信","リプ","リプライ","コメント数"],"投稿数":["何本","投稿した数"]};
 const norm=s=>s.toLowerCase().replace(/[\s　、。,.!?！？「」]/g,"").replace(/[Ａ-Ｚａ-ｚ０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
+// SNSの呼び名（なぎ など）：聞き間違いを直し、スレッズ等の媒体名は外して項目を探す
+const LOCAL_SRC=["シート","声","外部","手入力","見本","CSV"];
+const accts=()=>[...new Set(all().filter(r=>r.src&&!LOCAL_SRC.includes(r.src)&&r.category.startsWith(r.src+"の")).map(r=>r.src))];
+const ACCT_FIX={"なぎ":/凪|ナギ/g};
+function fixAcct(t){Object.entries(ACCT_FIX).forEach(([k,re])=>{t=t.replace(re,k)});return accts().length?t.replace(/スレッズ|Threads|インスタグラム|インスタ/gi,""):t}
 function matchCat(t){
-  const n=norm(t),list=[...cats().keys()];let best=null,bl=0;
+  t=fixAcct(t);const n=norm(t),list=[...cats().keys()];let best=null,bl=0;
   for(const c of list){
-    const keys=[c].concat(ALIAS[c]||[]);Object.entries(ALIAS).forEach(([k,v])=>{if(norm(c).includes(norm(k)))keys.push(...v)});
+    const keys=[c].concat(ALIAS[c]||[]);const ac=accts().find(a=>c.startsWith(a+"の"));if(ac){const rest=c.slice(ac.length+1);keys.push(rest,...(ALIAS[rest]||[]));if(rest==="フォロワー")keys.push("フォロー")}Object.entries(ALIAS).forEach(([k,v])=>{if(norm(c).includes(norm(k)))keys.push(...v)});
     for(const k of keys){const nk=norm(k);if(nk&&n.includes(nk)&&nk.length>bl){best=c;bl=nk.length}}
   }
   return best;
 }
 
 /* ---------- aggregation ---------- */
+const lastOf=(rs)=>{if(!rs||!rs.length)return null;return rs.reduce((a,r)=>r.date>a.date?r:a).value};
 function aggregate(cat,p){
   const unit=cats().get(cat)||"";
   const src=all().filter(r=>r.category===cat);
+  if(src.some(r=>r.last))return aggLast(cat,unit,src,p);
   let cur=src.filter(r=>inR(r,p.from,p.to)),fallback=false;
   if(!cur.length&&p.label==="今月"&&src.length){p=period("全期間");cur=src.filter(r=>inR(r,p.from,p.to));fallback=true}
   const sum=cur.reduce((a,r)=>a+Number(r.value),0);
@@ -507,8 +514,22 @@ function aggregate(cat,p){
   else{const m=new Map();src.forEach(r=>{const k=r.date.slice(0,7);m.set(k,(m.get(k)||0)+Number(r.value))});[...m.entries()].sort().slice(-8).forEach(([k,v])=>chart.push({lb:Number(k.slice(5))+"月",v,cur:false}))}
   return {cat,unit,p,sum,count:cur.length,days,avg:days?sum/days:0,psum,cmpSum,top,chart,fallback};
 }
+function aggLast(cat,unit,src,p){ // フォロワー数のような「その時点の数」：合計せず、期間の最後の値を使う
+  let cur=src.filter(r=>inR(r,p.from,p.to)),fallback=false;
+  if(!cur.length){p=period("全期間");cur=src.filter(r=>inR(r,p.from,p.to));fallback=true}
+  const now=lastOf(cur);const before=src.filter(r=>parseD(r.date)<p.from);
+  let base=lastOf(before);if(base==null&&cur.length>1)base=cur.reduce((a,r)=>r.date<a.date?r:a).value;
+  const latest=cur.length?cur.reduce((a,r)=>r.date>a.date?r:a).date:null;
+  const chart=src.slice().sort((a,b)=>a.date<b.date?-1:1).slice(-8).map(r=>({lb:Number(r.date.slice(5,7))+"/"+Number(r.date.slice(8)),v:Number(r.value),cur:r.date===latest}));
+  return {cat,unit,p,sum:now||0,count:cur.length,days:new Set(cur.map(r=>r.date)).size,avg:now||0,psum:base,cmpSum:base,top:null,chart,fallback,last:true,latest};
+}
 function speechFor(a){
   const {cat,unit,p}=a;
+  if(a.last){if(!a.count)return `${cat}は、まだ記録がありません。`;
+    const d=a.latest?Number(a.latest.slice(5,7))+"月"+Number(a.latest.slice(8))+"日":"";
+    let s=`${cat}は、${d}の時点で${sayNum(a.sum,unit)}です。`;
+    if(a.cmpSum!=null&&!a.fallback){const df=a.sum-a.cmpSum;s+=df>0?`${p.label}の始めより${sayNum(df,unit)}増えました。`:df<0?`${p.label}の始めより${sayNum(-df,unit)}減りました。`:`${p.label}の始めから変わっていません。`}
+    return s}
   if(!a.count)return `${p.label}の${cat}は、まだ記録がありません。`;
   let s=`${a.fallback?"今月の記録はまだないので、これまでの":p.label+"の"}${cat}の集計結果です。合計は${sayNum(a.sum,unit)}、記録は${a.days}日分でした。`;
   if(a.days>1)s+=`1日あたり平均${sayNum(a.avg,unit)}です。`;
@@ -526,7 +547,8 @@ function showAnswer(a,text){
   $("#ansTitle").textContent=`${a.fallback?"これまで":a.p.label}の${a.cat}`;
   $("#ansSay").textContent=text;
   let cmp="—";if(a.cmpSum&&!a.fallback){const r=Math.round((a.sum-a.cmpSum)/a.cmpSum*100);cmp=`<span class="${r>=0?"up":"down"}">${r>=0?"+":""}${r}%</span>`}
-  $("#ansStats").innerHTML=`<div class="stat"><small>合計</small><b>${fmt(a.sum,a.unit)}</b></div><div class="stat"><small>記録日数</small><b>${a.days}日</b></div><div class="stat"><small>1日平均</small><b>${fmt(a.avg,a.unit)}</b></div><div class="stat"><small>前の期間比</small><b>${cmp}</b></div>`;
+  if(a.last){$("#ansStats").innerHTML=`<div class="stat"><small>いま</small><b>${fmt(a.sum,a.unit)}</b></div><div class="stat"><small>前の時点</small><b>${a.cmpSum==null?"—":fmt(a.cmpSum,a.unit)}</b></div><div class="stat"><small>増減</small><b>${a.cmpSum==null?"—":(a.sum-a.cmpSum>=0?"+":"")+fmt(a.sum-a.cmpSum,a.unit)}</b></div><div class="stat"><small>記録日数</small><b>${a.days}日</b></div>`}
+  else $("#ansStats").innerHTML=`<div class="stat"><small>合計</small><b>${fmt(a.sum,a.unit)}</b></div><div class="stat"><small>記録日数</small><b>${a.days}日</b></div><div class="stat"><small>1日平均</small><b>${fmt(a.avg,a.unit)}</b></div><div class="stat"><small>前の期間比</small><b>${cmp}</b></div>`;
   const mx=Math.max(1,...a.chart.map(c=>c.v));
   $("#ansBars").innerHTML=a.chart.map(c=>`<div class="bar ${c.cur?"cur":""}"><span class="tip">${fmt(c.v,a.unit)}</span><i style="height:${c.v/mx*100}%"></i></div>`).join("");
   $("#ansLbls").innerHTML=a.chart.map(c=>`<span>${c.lb}</span>`).join("");
@@ -551,7 +573,7 @@ async function sync(quiet){
     if(isGAS()){
       const j=await (await fetch(gasURL({a:"list"}),{cache:"no-store"})).json();
       if(!j.ok)throw new Error(j.error||"エラー");
-      data=j.items.map(x=>Object.assign(x,{src:"シート"}));ttsCloud=!!j.tts;LS.set("tts",ttsCloud);
+      data=j.items.map(x=>Object.assign({src:"シート"},x));snsPosts=j.posts||[];LS.set("posts",snsPosts);ttsCloud=!!j.tts;LS.set("tts",ttsCloud);
     }else{
       const t=await (await fetch(cfg.url,{cache:"no-store"})).text();
       try{const j=JSON.parse(t);data=(Array.isArray(j)?j:j.items||j.rows||[]).map(x=>({date:String(x.date).slice(0,10).replace(/\//g,"-"),category:x.category||x.item||x.項目,value:Number(x.value??x.数値),unit:x.unit||x.単位||"",src:"外部"})).filter(x=>x.category&&!isNaN(x.value))}
@@ -680,6 +702,47 @@ const wakeHead=()=>new RegExp("^\\s*("+wakeWords()+")(さん|ちゃん)?[、,。
 const hasWake=t=>wakeRe().test(t);
 const stripWake=t=>{let x=t.replace(wakeRe(),"");while(wakeHead().test(x))x=x.replace(wakeHead(),"");return x.trim()}; // 「イリス イギリス…」のような重なりも取り除く
 
+/* ---------- SNS：伸びた投稿・朝の報告 ---------- */
+const jpDate=d=>Number(d.slice(5,7))+"月"+Number(d.slice(8))+"日";
+const jpTime=t=>{if(!t)return "";const [h,m]=t.split(":").map(Number);return h+"時"+(m?m+"分":"")};
+function postsIn(p,acct){return snsPosts.filter(x=>(!acct||x.acct===acct)&&inR(x,p.from,p.to))}
+function showPosts(title,text,list,stats){
+  $("#ansEmpty").style.display="none";$("#answer").classList.add("on");$("#ansTitle").textContent=title;$("#ansSay").textContent=text;
+  $("#ansStats").innerHTML=stats.map(([k,v])=>`<div class="stat"><small>${k}</small><b>${v}</b></div>`).join("");
+  const top=list.slice(0,8),mx=Math.max(1,...top.map(x=>x.views||0));
+  $("#ansBars").innerHTML=top.map((x,i)=>`<div class="bar ${i===0?"cur":""}" title="${esc(x.head)}"><span class="tip">${fmt(x.views||0,"")}</span><i style="height:${(x.views||0)/mx*100}%"></i></div>`).join("");
+  $("#ansLbls").innerHTML=top.map(x=>`<span>${esc(x.no||jpDate(x.date))}</span>`).join("");
+}
+const EXPLICIT_P=/今日|昨日|きのう|おととい|一昨日|今週|先週|今月|先月|今年|去年|これまで|全期間|累計|直近|過去|ここ|週間|か月|ヶ月|[0-9０-９一二三四五六七八九十]月/;
+function bestPosts(t){
+  const ac=accts().find(a=>t.includes(a))||null;
+  const p=EXPLICIT_P.test(t)?period(t):period("直近7日");
+  const list=postsIn(p,ac).filter(x=>x.views!=null).sort((a,b)=>b.views-a.views);
+  const who=ac?ac+"の":"";
+  if(!list.length)return {text:`${p.label}の${who}投稿は、まだ数字がありません。`};
+  const b=list[0];let s=`${p.label}で${who}いちばん伸びた投稿は、${jpDate(b.date)}${jpTime(b.time)}の「${b.head}」で、表示${sayNum(b.views,"回")}、いいね${sayNum(b.likes||0,"件")}、コメント${sayNum(b.comments||0,"件")}でした。`;
+  if(list[1])s+=`2番目は「${list[1].head}」の${sayNum(list[1].views,"回")}です。`;
+  const tv=list.reduce((a,x)=>a+(x.views||0),0),tl=list.reduce((a,x)=>a+(x.likes||0)+(x.comments||0),0);
+  return {text:s,best:b,show:()=>showPosts(`${p.label}の${who}伸びた投稿`,s,list,[["投稿",list.length+"本"],["表示の合計",fmt(tv,"回")],["いいね＋コメント",fmt(tl,"件")],["1位の表示",fmt(b.views,"回")]])};
+}
+function morningReport(t){
+  const list=accts();if(!list.length)return null;const ac=list.find(a=>t.includes(a));
+  const p=period("昨日");const out=[];let showFn=null;
+  for(const a of (ac?[ac]:list)){
+    const ps=postsIn(p,a);const withV=ps.filter(x=>x.views!=null).sort((x,y)=>y.views-x.views);
+    let s=`${a}の昨日の報告です。`;
+    if(!ps.length)s+="昨日の投稿の数字は、まだ記録されていません。";
+    else{const tv=withV.reduce((s2,x)=>s2+x.views,0),tl=ps.reduce((s2,x)=>s2+(x.likes||0),0),tc=ps.reduce((s2,x)=>s2+(x.comments||0),0);
+      s+=`投稿は${ps.length}本、表示は合計${sayNum(tv,"回")}でした。`;
+      if(withV[0])s+=`いちばん見られたのは「${withV[0].head}」の${sayNum(withV[0].views,"回")}です。`;
+      s+=tl||tc?`いいねは${sayNum(tl,"件")}、コメントは${sayNum(tc,"件")}ありました。`:"いいねとコメントは、まだ0件です。";
+      if(!showFn)showFn=()=>showPosts(`${a}の昨日の報告`,out.join(""),withV,[["投稿",ps.length+"本"],["表示の合計",fmt(tv,"回")],["いいね",fmt(tl,"件")],["コメント",fmt(tc,"件")]]);}
+    const fc=a+"のフォロワー";if(cats().has(fc)){const f=all().filter(r=>r.category===fc).sort((x,y)=>x.date<y.date?-1:1);const last=f[f.length-1],prev=f[f.length-2];
+      s+=`フォロワーは${sayNum(last.value,"人")}`;s+=prev?(last.value>prev.value?`で、前の日より${sayNum(last.value-prev.value,"人")}増えました。`:last.value<prev.value?`で、前の日より${sayNum(prev.value-last.value,"人")}減りました。`:"で、前の日と同じです。"):"です。"}
+    out.push(s)}
+  return {text:out.join(""),show:()=>showFn&&showFn()};
+}
+
 async function handle(raw,gesture){
   let t=stripWake(raw);
   if(!t){const r="はい、イリスです。何を集計しましょうか？";log("ai",r);await speak(r);hot(9000);return}
@@ -702,6 +765,11 @@ async function handle(raw,gesture){
   if(/何が|なにが|どんな項目|項目.*(一覧|教えて)|何を集計|できること/.test(t)){
     const r=`いま集計できるのは、${[...cats().keys()].join("、")}です。『イリス、売上の集計結果は？』のように聞いてください。`;log("ai",r);return speak(r)}
 
+  t=fixAcct(t);
+  // SNS：朝の報告・伸びた投稿
+  if(accts().length&&/朝の報告|今朝の報告|報告して|(昨日|きのう)の(報告|結果|成果)|おはよう/.test(t)){const r=morningReport(t);if(r){r.show();log("ai",r.text);return speak(r.text)}}
+  if(snsPosts.length&&/(一番|いちばん|最も|もっとも|ベスト|トップ|よく)(.{0,6})(伸び|見られ|表示|人気|反応)|伸びた投稿|伸びてる投稿|ランキング|人気の投稿/.test(t)){const r=bestPosts(t);r.show&&r.show();log("ai",r.text);return speak(r.text)}
+
   const p=period(t);
   // everything
   if(/(全部|すべて|全て|ぜんぶ|まとめて)/.test(t)&&!matchCat(t)){
@@ -709,6 +777,12 @@ async function handle(raw,gesture){
     const r=`${p.label}のまとめです。${parts.join("、")}でした。`;log("ai",r);return speak(r)}
 
   const cat=matchCat(t);
+  const acOnly=!cat&&accts().find(a=>t.includes(a));
+  if(acOnly){const pp=EXPLICIT_P.test(t)?p:period("直近7日");
+    const parts=[...cats().keys()].filter(c=>c.startsWith(acOnly+"の")).map(c=>{const a=aggregate(c,pp);return `${c.slice(acOnly.length+1)}は${sayNum(a.sum,a.unit)}`});
+    const b=bestPosts(acOnly+" "+pp.label);let r=`${pp.label}の${acOnly}のまとめです。${parts.join("、")}でした。`;
+    if(b.best)r+=`いちばん伸びたのは「${b.best.head}」の${sayNum(b.best.views,"回")}です。`;
+    b.show&&b.show();log("ai",r);return speak(r)}
   if(!cat){
     const guess=(t.match(/^(.+?)の(集計|結果|合計|数字|状況)/)||[])[1];
     const g2=(guess||"").replace(/^(今月|先月|今週|先週|今日|昨日|一昨日|おととい|今年|去年|これまで|全期間)の?/,"").trim();
@@ -798,7 +872,8 @@ function resumeRec(){paused=false;if(always)setTimeout(()=>startRec(false),300)}
 function render(){
   const c=cats();
   $("#catList").innerHTML=[...c.keys()].map(k=>`<option value="${k}">`).join("");
-  $("#chips").innerHTML=[...c.keys()].slice(0,6).map(k=>`<button class="chip" data-q="イリス、${k}の集計結果は？">${k}の集計結果は？</button>`).join("")+`<button class="chip" data-q="イリス、今週の全部まとめて">今週の全部まとめて</button>`;
+  const sns=accts().length?`<button class="chip" data-q="イリス、今朝の報告">☀ 今朝の報告</button><button class="chip" data-q="イリス、今週いちばん伸びた投稿は？">📈 今週いちばん伸びた投稿は？</button>`:"";
+  $("#chips").innerHTML=sns+[...c.keys()].slice(0,sns?4:6).map(k=>`<button class="chip" data-q="イリス、${k}の集計結果は？">${k}の集計結果は？</button>`).join("")+`<button class="chip" data-q="イリス、今週の全部まとめて">今週の全部まとめて</button>`;
   $("#sampleBanner").style.display=rows.some(r=>r.src==="見本")?"flex":"none";
   // KPIs: first 4 categories this month
   const p=period("今月");const ic=["M3 3v18h18M7 15l4-4 3 3 5-6","M4 6h16M4 12h16M4 18h10","M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z","M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"];
@@ -872,6 +947,7 @@ $("#sTest").onclick=async()=>{cfg.url=$("#sUrl").value.trim();cfg.key=$("#sKey")
     speak("スプレッドシートとつながりました。");
   }catch(e){syncMsg("⚠ つながりませんでした。デプロイの「アクセスできるユーザー」が「全員」になっているか、URLが …/exec で終わっているか確認してください。")}};
 $("#sOff").onclick=()=>{cfg.url="";cfg.key="";$("#sUrl").value="";$("#sKey").value="";saveCfg();remote=[];render();syncMsg("連携を解除しました。")};
+$("#copySet").onclick=async()=>{try{const t=await (await fetch("gas/設定.gs")).text();await navigator.clipboard.writeText(t);syncMsg("📋 設定をコピーしました。Apps Scriptの「設定」ファイルに貼り付けて、KEYを変えてください。")}catch(e){window.open("gas/設定.gs")}};
 $("#copyGas").onclick=async()=>{try{const t=await (await fetch("gas/Code.gs")).text();await navigator.clipboard.writeText(t);syncMsg("📋 連携スクリプトをコピーしました。Apps Scriptに貼り付けてください。")}catch(e){window.open("gas/Code.gs")}};
 setInterval(()=>{if(cfg.url&&!document.hidden)sync(true)},5*60*1000);
 $("#sSync").onclick=()=>{cfg.url=$("#sUrl").value.trim();cfg.key=$("#sKey").value.trim();saveCfg();sync(false)};
@@ -884,7 +960,7 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
-D("イリス 版19 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
+D("イリス 版20 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
 // --- 端末対応 ---
 if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
