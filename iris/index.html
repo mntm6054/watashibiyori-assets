@@ -138,6 +138,10 @@ td.r,th.r{text-align:right}
 .row{display:flex;gap:8px;flex-wrap:wrap}
 .banner button{white-space:nowrap;flex:none}
 .banner{background:#fff6e8;border:1px solid #f0dcb8;border-radius:12px;padding:10px 14px;font-size:12px;margin-top:14px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.fab{position:fixed;right:max(20px,env(safe-area-inset-right));bottom:max(20px,env(safe-area-inset-bottom));width:64px;height:64px;border-radius:50%;border:0;background:var(--plum);color:#fff;box-shadow:0 8px 24px rgba(91,58,82,.35);display:grid;place-items:center;z-index:50}
+.fab svg{width:28px;height:28px}
+.fab.listen{background:var(--rose);animation:breathe 1.2s infinite}
+.fab.speak{background:var(--plum2)}
 .view{display:none}.view.on{display:block}
 .help li{margin-bottom:6px}
 code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
@@ -178,8 +182,8 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
       <!-- HOME -->
       <section class="view on" id="v-home">
         <div class="hero-h">
-          <div><h1 id="greet">今日は、ここから。</h1><div class="lead">「イリス」と呼びかけると、集計して声でお答えします。</div></div>
-          <button class="btn" id="micBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>常時待ち受けをON</span></button>
+          <div><h1 id="greet">今日は、ここから。</h1><div class="lead">マイクボタンを押して話しかけると、集計して声でお答えします。</div></div>
+          <button class="btn" id="micBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg><span>ハンズフリーをON</span></button>
         </div>
         <div class="banner" id="envBanner" style="display:none"><span id="envTxt"></span><button class="btn sm ghost" id="installBtn" style="display:none">アプリとして追加</button></div>
         <div class="banner" id="sampleBanner" style="display:none"><span>いま入っているのは <b>見本データ</b> です。「集計データ」から本番の数字を入れるか、CSVを読み込んでください。</span><button class="btn sm ghost" id="clearSample">見本を消す</button></div>
@@ -189,7 +193,7 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
           <div>
             <div class="eyebrow">IRIS AI PARTNER · VOICE</div>
             <h2>イリス、○○の集計結果は？</h2>
-            <div class="status" id="status">丸いボタンを押すか、右上の「常時待ち受け」をONにして話しかけてください。</div>
+            <div class="status" id="status">マイクボタンを押して話しかけてください。</div>
             <div class="heard" id="heard"></div>
             <form class="ask" id="askForm"><input id="askIn" placeholder="文字でもOK：例）イリス、今月の売上の集計結果は？" autocomplete="off"><button class="btn">送る</button></form>
             <div class="chips" id="chips"></div>
@@ -267,12 +271,12 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
       <section class="view" id="v-help">
         <h1>話しかけ方</h1><div class="lead">Google Chrome（パソコン・Android）でいちばん正確に動きます。初回はマイクの許可を「許可」にしてください。</div>
         <div class="card help" style="margin-top:18px">
-          <h3>端末ごとの使い方</h3>
+          <h3>どの端末でも同じ使い方</h3>
           <ul>
-            <li><b>Windows / Mac</b>：Google Chrome または Microsoft Edge で開く → アドレスバー右の「インストール」でアプリ化。常時待ち受けOK。Macは Safari でも利用可（ボタンを押して話す）。</li>
-            <li><b>Android</b>：Chromeで開く → メニュー「ホーム画面に追加」。常時待ち受けOK。</li>
-            <li><b>iPhone / iPad</b>：Safariで開く → 共有ボタン「ホーム画面に追加」。iPhoneは仕組み上、<b>丸いボタンを押してから話す</b>方式です（設定 → Siri → 「Siriと音声入力」をON）。</li>
-            <li>音声入力が使えない環境でも、文字入力（キーボードのマイク入力も可）で同じように答えます。</li>
+            <li><b>話しかける</b>：マイクボタン（紫の枠の丸いボタン／右下の🎙）を押して話すだけ。Mac・Windows・iPhone・Android 共通です。PCはスペースキーでも始められます。</li>
+            <li><b>アプリとして追加</b>：Windows・Mac（Chrome/Edge）はアドレスバー右の「インストール」、Mac（Safari）は「ファイル」→「Dockに追加」、iPhoneは共有ボタン →「ホーム画面に追加」、AndroidはChromeのメニュー →「ホーム画面に追加」。</li>
+            <li><b>声の聞き取りが使えないとき</b>：端末の音声入力で話せます（Windows：Win＋H／Mac：fnキー2回／スマホ：キーボードのマイク）。</li>
+            <li><b>おまけ：ハンズフリー</b>：Chrome・Edge（PC・Android）では、ボタンなしで「イリス」と呼ぶだけで反応するモードも使えます。</li>
           </ul>
           <h3>集計を聞く</h3>
           <ul>
@@ -297,6 +301,7 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
   </main>
 </div>
 
+<button class="fab" id="fab" title="押して話しかける（PCはスペースキーでも可）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></button>
 <script>
 (()=>{
 "use strict";
@@ -548,15 +553,16 @@ const SAFARI=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(UA);
 const CAN_ALWAYS=!!SR&&!IOS&&!SAFARI; // 常時待ち受けはChrome/Edge系のみ安定
 let rec=null,always=false,active=false,paused=false,hotUntil=0,oneShot=false;
 function setOrb(){
-  const o=$("#orb");o.classList.toggle("speak",speaking);o.classList.toggle("listen",active&&!speaking);o.classList.toggle("hot",Date.now()<hotUntil&&!speaking);
-  $("#liveDot").classList.toggle("live",always);$("#liveTxt").textContent=always?"常時待ち受け中「イリス」と呼んでください":"待機中（マイクOFF）";
-  $("#micBtn span").textContent=always?"常時待ち受けをOFF":"常時待ち受けをON";
-  $("#status").textContent=fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?"聞いています…":(typeof CAN_ALWAYS!=="undefined"&&!CAN_ALWAYS)?"丸いボタンを押してから話しかけてください。":"丸いボタンを押すか、右上の「常時待ち受け」をONにして話しかけてください。";
+  const o=$("#orb"),f=$("#fab");if(f){f.classList.toggle("listen",active&&!speaking);f.classList.toggle("speak",speaking)}o.classList.toggle("speak",speaking);o.classList.toggle("listen",active&&!speaking);o.classList.toggle("hot",Date.now()<hotUntil&&!speaking);
+  $("#liveDot").classList.toggle("live",always);$("#liveTxt").textContent=always?"ハンズフリー中「イリス」と呼んでください":active?"聞いています":"待機中";
+  $("#micBtn span").textContent=always?"ハンズフリーをOFF":"ハンズフリーをON";
+  $("#status").textContent=fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?"聞いています…":"マイクボタン（丸いボタン・右下🎙"+(IOS||/Android/.test(UA)?"":"・スペースキー")+"）を押して話しかけてください。";
 }
 function hot(ms,tap){hotUntil=Date.now()+ms;setOrb();if(!always&&!active&&(tap||CAN_ALWAYS))startRec(true);setTimeout(setOrb,ms+50)}
 let fbMsg="";
+const DICT=IOS||/Android/.test(UA)?"入力欄をタップし、キーボードのマイク🎙で話して「送る」":/Windows/.test(UA)?"入力欄をクリックして［Windowsキー＋H］で話し「送る」":/Mac/.test(UA)?"入力欄をクリックして［fnキーを2回］押して話し「送る」":"入力欄に文字で入れて「送る」";
 function fallbackType(msg){ // 音声認識が使えないとき：キーボードのマイク（音声入力）へ
-  hotUntil=0;fbMsg=msg+" 入力欄のキーボードのマイク🎙で話して「送る」を押してください。";setOrb();
+  hotUntil=0;fbMsg=msg+" "+DICT+"を押してください。";setOrb();
   const i=$("#askIn");i.focus();i.placeholder="キーボードのマイク🎙で話してください";
 }
 function startRec(single){
@@ -624,7 +630,9 @@ document.addEventListener("click",e=>{
   const n=e.target.closest(".nav");if(n){$$(".nav").forEach(x=>x.classList.toggle("on",x===n));$$(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+n.dataset.view));$("#crumbT").textContent=n.textContent.trim()}
 });
 $("#orb").onclick=()=>{if(synth)synth.cancel();speaking=false;if(!always&&active){try{rec.abort()}catch(e){}active=false}fbMsg="";hot(9000,true)};
-$("#micBtn").onclick=()=>{if(!CAN_ALWAYS&&!always){const r=SR?"この端末では、丸いボタンを押してから話してください。":"このブラウザは音声入力に対応していません。文字で入力してください。";$("#status").textContent=r;speak(r);return}if(always){stopRec();speak("待ち受けをオフにしました。")}else{always=true;startRec(false);setOrb();speak("待ち受けを始めます。イリス、と呼んでくださいね。")}};
+$("#micBtn").onclick=()=>{if(always){stopRec();speak("ハンズフリーをオフにしました。")}else{always=true;startRec(false);setOrb();speak("ハンズフリーを始めます。イリス、と呼んでくださいね。")}};
+$("#fab").onclick=()=>$("#orb").click();
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();$("#orb").click()}});
 $("#askForm").onsubmit=e=>{e.preventDefault();const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";handle(hasWake(v)?v:"イリス "+v)};
 $("#replay").onclick=()=>speak($("#ansSay").textContent);
 $("#clearSample").onclick=()=>{rows=rows.filter(r=>r.src!=="見本");save()};
@@ -661,10 +669,12 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
 // --- 端末対応 ---
-if(!CAN_ALWAYS){$("#micBtn").style.display=SR?"none":"";if(!SR)$("#micBtn span").textContent="音声入力は非対応"}
+if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
-  if(!SR)t="このブラウザは音声入力に未対応です。文字入力で使えます（声で使うならChrome・Edge・Safariで開いてください）。";
-  else if(IOS)t="iPhone/iPadでは「丸いボタン」を押してから話してください。共有ボタン →「ホーム画面に追加」でアプリになります。";
+  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  if(!SR)t="このブラウザでは声の聞き取りが使えないため、"+DICT+"で話しかけられます。";
+  else if(IOS&&!standalone)t="共有ボタン →「ホーム画面に追加」で、アプリとして使えます。";
+  else if(SAFARI&&!IOS&&!standalone)t="メニューの「ファイル」→「Dockに追加」で、アプリとして使えます。";
   if(t){$("#envTxt").textContent=t;$("#envBanner").style.display="flex"}})();
 // iOSは最初のタップで音声を有効化
 const unlock=()=>{if(synth){const u=new SpeechSynthesisUtterance(" ");u.volume=0;synth.speak(u)}document.removeEventListener("touchend",unlock)};
