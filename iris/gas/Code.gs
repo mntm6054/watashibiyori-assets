@@ -50,6 +50,9 @@ function doGet(e) {
     if (p.a === "tts") return out_(tts_(p.text));
     if (p.a === "draft") return out_(draft_(p));
     if (p.a === "srcs") return out_(srcs_());
+    if (p.a === "skip") return out_(skip_(p.src));
+    if (p.a === "buzz") return out_(buzz_(p));
+    if (p.a === "recent") return out_(recent_());
     const items = readAll_();
     const sns = readSns_();
     const all = items.concat(sns.items);
@@ -116,7 +119,40 @@ function srcs_() {
   if (n > 1) t.sh.getRange(2, 9, n - 1, 1).getValues().forEach(function (r) {
     const m = String(r[0]).match(/元：([^／]+)/); if (m) out[m[1]] = 1;
   });
+  String(PropertiesService.getScriptProperties().getProperty("BUZZ_SKIP") || "").split(",").forEach(function (id) { if (id) out[id] = 1; });
   return { ok: true, srcs: Object.keys(out) };
+}
+// バズ元フォルダ（SNS_SHEETS の buzz）の、まだ取り込んでいない画像を渡す（1回5枚まで）
+function buzz_(p) {
+  const s = cfg_("SNS_SHEETS", []).filter(function (x) { return x.buzz; })[0];
+  if (!s) return { ok: false, error: "設定.gs の SNS_SHEETS に buzz（バズ元フォルダのID）がありません" };
+  const done = {}; srcs_().srcs.forEach(function (id) { done[id] = 1; });
+  const skip = {}; String(p.skip || "").split(",").forEach(function (id) { if (id) skip[id] = 1; });
+  const it = DriveApp.getFolderById(s.buzz).getFiles(), list = [];
+  while (it.hasNext()) {
+    const f = it.next();
+    if (!/^image\//.test(f.getMimeType()) || done[f.getId()] || skip[f.getId()] || /接続テスト/.test(f.getName())) continue;
+    list.push(f);
+  }
+  list.sort(function (a, b) { return a.getDateCreated() - b.getDateCreated(); });
+  return { ok: true, left: list.length, files: list.slice(0, Number(p.max || 5)).map(function (f) {
+    return { id: f.getId(), name: f.getName(), mime: f.getMimeType(), created: f.getDateCreated(), b64: Utilities.base64Encode(f.getBlob().getBytes()) };
+  }) };
+}
+// 使わなかったバズ元（2万未満など）を覚えて、次から渡さない
+function skip_(id) {
+  if (!id) return { ok: false, error: "src がありません" };
+  const pr = PropertiesService.getScriptProperties(), cur = String(pr.getProperty("BUZZ_SKIP") || "").split(",").filter(String);
+  if (cur.indexOf(id) < 0) cur.push(id);
+  pr.setProperty("BUZZ_SKIP", cur.slice(-300).join(","));
+  return { ok: true };
+}
+// 直近の投稿（書き出しのかぶり確認用）
+function recent_() {
+  const t = postSheet_(), n = t.sh.getLastRow();
+  if (n < 2) return { ok: true, rows: [] };
+  const v = t.sh.getRange(Math.max(2, n - 59), 1, Math.min(60, n - 1), 9).getValues();
+  return { ok: true, rows: v.map(function (r) { return { no: r[0], at: r[1], st: r[5], text: r[2], memo: r[8] }; }) };
 }
 // 承認待ちの自動リライト案の本数（朝の報告で読み上げる）
 function draftCount_() {
@@ -246,4 +282,12 @@ function readSns_() {
     } catch (e) { res.errors.push(s.name + "：" + String(e)); }
   });
   return res;
+}
+
+// 自動リライトを使い始める時に1回だけ実行（ドライブとシートの許可を出す）。ログに「OK」が出れば準備完了
+function jidou_kyoka() {
+  const s = cfg_("SNS_SHEETS", []).filter(function (x) { return x.posts && x.buzz; })[0];
+  if (!s) { Logger.log("設定の SNS_SHEETS に posts と buzz を入れてください"); return; }
+  const f = DriveApp.getFolderById(s.buzz).getName(), t = postSheet_(s.name);
+  Logger.log("OK：フォルダ「" + f + "」と投稿管理シート（" + t.sh.getLastRow() + "行）を読めました");
 }
