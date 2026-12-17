@@ -942,6 +942,7 @@ $("#faqQ").oninput=e=>{const q=e.target.value.trim();$$("#faq details").forEach(
 const openTrouble=i=>{$('.nav[data-view="trouble"]').click();if(i!=null){const d=$$("#faq details")[i];d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})}};
 window.openTrouble=openTrouble;window.fbLinkIdx=()=>fbLink;
 document.addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();if(heardText||(active&&!always))answerNow();else startListening()}});
+$(".buzzBtn").addEventListener("click",()=>{D("写メボタン：音の準備");try{setSession("playback");keepAudioOn()}catch(e){}}); // 押した瞬間に音を使える状態にしておく（送り終わった後に声で知らせるため）
 $("#buzzIn").onchange=e=>{const f=[...e.target.files];e.target.value="";if(f.length)sendBuzz(f)};
 $("#askForm").onsubmit=e=>{e.preventDefault();D("送信ボタン");const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";fbMsg="";
   gestureNow=true;try{handle(hasWake(v)?v:"イリス "+v,true)}finally{gestureNow=false} // 送信を押した瞬間に読み上げ
@@ -985,7 +986,7 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
-D("イリス 版22 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
+D("イリス 版22.1 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
 // --- 端末対応 ---
 if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
@@ -1000,7 +1001,7 @@ let unlocked=false;const unlock=()=>{if(unlocked||!synth)return;unlocked=true;D(
 // アプリとして追加（Chrome/Edge/Android）
 let deferred=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#installBtn").style.display="";$("#envTxt").textContent=$("#envTxt").textContent||"イリスをアプリとして追加すると、ワンタップで呼び出せます。";$("#envBanner").style.display="flex"});
 $("#installBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("#installBtn").style.display="none"};
-const APPV="22";
+const APPV="22.1";
 if(location.protocol!=="file:")fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(async v=>{v=v.trim();if(!v||v===APPV||sessionStorage.getItem("healed")===v)return;sessionStorage.setItem("healed",v);D("新しい版"+v+"を検出：入れ替えます");try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()}).catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
   let reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded||!navigator.serviceWorker.controller)return;reloaded=true;location.reload()})} // 新しい版が届いたら自動で入れ替える
