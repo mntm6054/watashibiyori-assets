@@ -27,7 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
-const VERSION_ = "20.3";
+const VERSION_ = "21";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -48,6 +48,8 @@ function doGet(e) {
   try {
     if (p.a === "add") return out_(add_(p));
     if (p.a === "tts") return out_(tts_(p.text));
+    if (p.a === "draft") return out_(draft_(p));
+    if (p.a === "srcs") return out_(srcs_());
     const items = readAll_();
     const sns = readSns_();
     const all = items.concat(sns.items);
@@ -55,12 +57,74 @@ function doGet(e) {
     if (p.a === "ping") {
       const cats = {};
       all.forEach(function (r) { cats[r.category] = 1; });
-      return out_({ ok: true, count: all.length, categories: Object.keys(cats), name: book_().getName(), tts: tts, sns: sns.errors, v: VERSION_ });
+      return out_({ ok: true, count: all.length, categories: Object.keys(cats), name: book_().getName(), tts: tts, sns: sns.errors, v: VERSION_, drafts: draftCount_() });
     }
-    return out_({ ok: true, items: all, posts: sns.posts, tts: tts, sns: sns.errors });
+    return out_({ ok: true, items: all, posts: sns.posts, tts: tts, sns: sns.errors, drafts: draftCount_() });
   } catch (err) {
     return out_({ ok: false, error: String(err) });
   }
+}
+
+// 長い本文はPOSTで受け取る（中身はGETと同じ）
+function doPost(e) { return doGet(e); }
+
+/* ---------- バズ元リライトの自動記入（SNS_SHEETS の posts＝投稿管理シートID） ----------
+ * 列：A 管理番号 / B 予定日時 / C 本文 / D ツリー / E トピックタグ / F 状態 / G 投稿ID / H 投稿URL / I メモ
+ * 状態は「下書き」で入れる → 投稿管理の仕組みが20時の承認メールに載せる。承認されるまで投稿されない */
+const SLOTS_ = ["07:30", "12:15", "21:00", "22:30"];
+const AUTO_TAG_ = "自動リライト";
+function postSheet_(acct) {
+  const list = cfg_("SNS_SHEETS", []);
+  const s = list.filter(function (x) { return x.posts && (!acct || x.name === acct); })[0];
+  if (!s) throw new Error("設定.gs の SNS_SHEETS に posts（投稿管理シートのID）がありません");
+  const ss = SpreadsheetApp.openById(s.posts);
+  return { sh: ss.getSheetByName("シート1") || ss.getSheets()[0], tz: ss.getSpreadsheetTimeZone() || "Asia/Tokyo", name: s.name };
+}
+function draft_(p) {
+  const text = String(p.text || "").trim();
+  if (!text) return { ok: false, error: "本文がありません" };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const t = postSheet_(p.acct), sh = t.sh, n = sh.getLastRow();
+    const v = n > 1 ? sh.getRange(2, 1, n - 1, 9).getValues() : [];
+    const head = text.split(/\n/)[0];
+    if (v.some(function (r) { return String(r[2]).split(/\n/)[0] === head; })) return { ok: false, error: "同じ書き出しの投稿があります", dup: true };
+    const taken = {}, fmt = function (d) { return Utilities.formatDate(d, t.tz, "yyyy/MM/dd HH:mm"); };
+    v.forEach(function (r) { if (r[1] instanceof Date && !/エラー|時間切れ/.test(r[5])) taken[fmt(r[1])] = 1; });
+    let at = null;
+    for (let d = Number(p.from || 2); d <= 21 && !at; d++) {
+      const day = new Date(Date.now() + d * 864e5), ymd = Utilities.formatDate(day, t.tz, "yyyy/MM/dd");
+      for (let i = 0; i < SLOTS_.length; i++) {
+        const key = ymd + " " + SLOTS_[i];
+        if ((!p.slot || p.slot === SLOTS_[i]) && !taken[key]) { at = key; break; }
+      }
+    }
+    if (!at) return { ok: false, error: "3週間先まで空き枠がありません" };
+    let max = 0;
+    v.forEach(function (r) { const m = String(r[0]).match(/^R(\d+)$/); if (m) max = Math.max(max, Number(m[1])); });
+    const no = "R" + ("0" + (max + 1)).slice(-2);
+    const [ymd, hm] = at.split(" "), [Y, M, D] = ymd.split("/").map(Number), [h, mi] = hm.split(":").map(Number);
+    const memo = [AUTO_TAG_, p.type ? "型：" + p.type : "", p.src ? "元：" + p.src : "", p.note || ""].filter(String).join("／");
+    sh.appendRow([no, new Date(Y, M - 1, D, h, mi), text, p.tree || "", "", "下書き", "", "", memo]);
+    sh.getRange(sh.getLastRow(), 2).setNumberFormat("yyyy/mm/dd hh:mm");
+    return { ok: true, no: no, at: at };
+  } finally { lock.releaseLock(); }
+}
+// 取り込み済みのバズ元（ファイルID）一覧：同じスクショを二度書かないため
+function srcs_() {
+  const t = postSheet_(), n = t.sh.getLastRow(), out = {};
+  if (n > 1) t.sh.getRange(2, 9, n - 1, 1).getValues().forEach(function (r) {
+    const m = String(r[0]).match(/元：([^／]+)/); if (m) out[m[1]] = 1;
+  });
+  return { ok: true, srcs: Object.keys(out) };
+}
+// 承認待ちの自動リライト案の本数（朝の報告で読み上げる）
+function draftCount_() {
+  try {
+    const t = postSheet_(), n = t.sh.getLastRow();
+    if (n < 2) return 0;
+    return t.sh.getRange(2, 6, n - 1, 4).getValues().filter(function (r) { return /下書き|承認待ち/.test(r[0]) && String(r[3]).indexOf(AUTO_TAG_) === 0; }).length;
+  } catch (e) { return null; }
 }
 
 function add_(p) {
