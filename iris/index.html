@@ -68,6 +68,9 @@ h1{font-family:"Noto Serif JP";font-weight:600;font-size:34px;margin:0;letter-sp
 .orbBtn .ring{position:absolute;inset:-10px;border-radius:50%;border:1.5px solid rgba(91,58,82,.18)}
 .orbBtn.listen .ring{border-color:var(--rose);animation:ring 1.4s infinite}
 .orbBtn.hot .ring{border-color:var(--ok);border-width:3px;animation:ring .9s infinite}
+.orbBtn.ready .ring{border-color:var(--plum);border-width:4px;animation:ring .8s infinite}
+.fab.ready{background:var(--ok);animation:breathe .9s infinite}
+.orbBtn,.fab{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .orbBtn.speak{animation:breathe 1s ease-in-out infinite}
 @keyframes ring{0%{transform:scale(.95);opacity:1}100%{transform:scale(1.18);opacity:0}}
 @keyframes breathe{50%{transform:scale(1.05)}}
@@ -346,7 +349,9 @@ code{background:var(--lav);padding:1px 6px;border-radius:5px;font-size:12px}
           <div class="tip" style="background:#fff6e8;border-radius:10px;padding:10px 14px;margin-bottom:12px">うまく動かない時は、左のメニュー「<b>困った時は…</b>」を見てください。「イリス、困った」と話しかけても開きます。</div>
           <h3>どの端末でも同じ使い方</h3>
           <ul>
-            <li><b>話しかける</b>：マイクボタン（紫の枠の丸いボタン／右下の🎙）を押して話すだけ。Mac・Windows・iPhone・Android 共通です。PCはスペースキーでも始められます。</li>
+            <li><b>話しかける</b>：マイクボタン（紫の枠の丸いボタン／右下の🎙）を押して話すだけ。PCはスペースキーでも始められます。</li>
+            <li><b>iPhone・iPad・MacのSafari</b>：話し終わったら<b>もう一度タップ</b>（または<b>押したまま話して指を離す</b>）。その瞬間に声で答えます。ボタンが光っている時は「タップで答える準備OK」の合図です。</li>
+            <li><b>Windows・Android（Chrome／Edge）</b>：話し終わると自動で答えます。もう一度タップすれば、待たずにすぐ答えます。</li>
             <li><b>アプリとして追加</b>：Windows・Mac（Chrome/Edge）はアドレスバー右の「インストール」、Mac（Safari）は「ファイル」→「Dockに追加」、iPhoneは共有ボタン →「ホーム画面に追加」、AndroidはChromeのメニュー →「ホーム画面に追加」。</li>
             <li><b>声の聞き取りが使えないとき</b>：端末の音声入力で話せます（Windows：Win＋H／Mac：fnキー2回／スマホ：キーボードのマイク）。</li>
             <li><b>おまけ：ハンズフリー</b>：Chrome・Edge（PC・Android）では、ボタンなしで「イリス」と呼ぶだけで反応するモードも使えます。</li>
@@ -571,9 +576,9 @@ const silentEl=(()=>{const n=2400,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
   const a=new Audio(URL.createObjectURL(new Blob([b],{type:"audio/wav"})));a.setAttribute("playsinline","");a.preload="auto";return a})();
 const playSilent=()=>{try{silentEl.currentTime=0;return silentEl.play().catch(()=>{})}catch(e){return Promise.resolve()}};
-let speakSeq=0;
+let speakSeq=0,gestureNow=false,heardText="";
 async function speak(text,tapped){
-  lastSpeech=text;if(!synth)return;
+  tapped=tapped||gestureNow;lastSpeech=text;if(!synth)return;
   const my=++speakSeq;
   speaking=true;setOrb();pauseRec();
   // iPhone対策①：止める命令の直後に話させると無音になるので、必要な時だけ止めて少し待つ
@@ -588,15 +593,20 @@ async function speak(text,tapped){
   }
   if(my!==speakSeq)return;
   const chunks=text.match(/[^。！？]+[。！？]?/g)||[text];let started=false;
-  for(const c of chunks){
+  const mkU=c=>{const u=new SpeechSynthesisUtterance(c);u.lang="ja-JP";u.rate=cfg.rate;u.pitch=1.08;u.volume=1;
+    // iPhone対策③：自分で選んだ声だけ使う（自動で選んだ声が使えないと無音になるため）
+    const v=voices.find(v=>v.name===cfg.voice);if(v&&(cfg.voiceManual||!IOS))u.voice=v;u.onstart=()=>{started=true};return u};
+  if(tapped){ // タップの瞬間に全文をまとめて予約（iPhoneはこの瞬間しか声を許さない）
+    const us=chunks.map(mkU);
+    await new Promise(res=>{const last=us[us.length-1];const t=setTimeout(res,1500+text.length*260/cfg.rate);
+      last.onend=last.onerror=()=>{clearTimeout(t);res()};us.forEach(u=>synth.speak(u))});
+  }else for(const c of chunks){
     if(my!==speakSeq)return;
     await new Promise(res=>{
-      const u=new SpeechSynthesisUtterance(c);u.lang="ja-JP";u.rate=cfg.rate;u.pitch=1.08;u.volume=1;
-      // iPhone対策③：自分で選んだ声だけ使う（自動で選んだ声が使えないと無音になるため）
-      const v=voices.find(v=>v.name===cfg.voice);if(v&&(cfg.voiceManual||!IOS))u.voice=v;
+      const u=mkU(c);
       // 合図が来ない時でも止まらないよう、文字数から時間を見積もって次へ進む
       const t=setTimeout(res,1500+c.length*260/cfg.rate);
-      u.onstart=()=>{started=true};u.onend=u.onerror=()=>{clearTimeout(t);res()};
+      u.onend=u.onerror=()=>{clearTimeout(t);res()};
       synth.speak(u);
     });
   }
@@ -618,22 +628,23 @@ const wakeHead=()=>new RegExp("^\\s*("+wakeWords()+")(さん|ちゃん)?[、,。
 const hasWake=t=>wakeRe().test(t);
 const stripWake=t=>{let x=t.replace(wakeRe(),"");while(wakeHead().test(x))x=x.replace(wakeHead(),"");return x.trim()}; // 「イリス イギリス…」のような重なりも取り除く
 
-async function handle(raw){
+async function handle(raw,gesture){
   let t=stripWake(raw);
   if(!t){const r="はい、イリスです。何を集計しましょうか？";log("ai",r);await speak(r);hot(9000);return}
   log("me",raw);
   if(/^(止めて|とめて|ストップ|静かに|黙って)|(話|喋|しゃべ)?るの(を)?(止|と)めて|ストップして/.test(t)&&!/まとめ/.test(t)){synth&&synth.cancel();const r="はい、止めますね。";log("ai",r);return speak(r)}
   if(/困った|こまった|使い方|ヘルプ|わからない|分からない/.test(t)){const r="「困った時は」のページを開きますね。当てはまる項目を押してください。";log("ai",r);openTrouble();return speak(r)}
   if(/ありがとう|サンキュー|助かった/.test(t)){const r="どういたしまして。いつでも呼んでくださいね。";log("ai",r);return speak(r)}
-  if(cfg.url&&Date.now()-lastSync>20000)await sync(true);
+  if(cfg.url&&Date.now()-lastSync>20000){if(gesture)sync(true);else await sync(true)} // タップで答える時は待たずに手元のデータで即答
 
   // record
   if(/記録|追加|つけて|付けて|入れて|登録して|メモして/.test(t)&&!/集計|結果/.test(t)){
     const cat=matchCat(t);const v=findAmount(t.replace(/(\d{1,2})月(\d{1,2})日/,""));
     if(!cat||v==null){const r=!cat?"どの項目に記録するか、聞き取れませんでした。たとえば『売上 3000円 記録して』のように話してください。":"数字が聞き取れませんでした。もう一度お願いします。";log("ai",r);return speak(r)}
     const d=new Date();if(/昨日|きのう/.test(t))d.setDate(d.getDate()-1);if(/一昨日|おととい/.test(t))d.setDate(d.getDate()-2);
-    const unit=cats().get(cat)||"";await addRecord({date:ymd(d),category:cat,value:v,unit,src:"声"});
-    const r=`${/昨日|きのう/.test(t)?"昨日":/一昨日|おととい/.test(t)?"おととい":"今日"}の${cat}に、${sayNum(v,unit)}を記録しました。`;log("ai",r);return speak(r)}
+    const unit=cats().get(cat)||"";
+    const r=`${/昨日|きのう/.test(t)?"昨日":/一昨日|おととい/.test(t)?"おととい":"今日"}の${cat}に、${sayNum(v,unit)}を記録しました。`;
+    const sp=speak(r);addRecord({date:ymd(d),category:cat,value:v,unit,src:"声"}).then(()=>log("ai",r));return sp}
 
   // list
   if(/何が|なにが|どんな項目|項目.*(一覧|教えて)|何を集計|できること/.test(t)){
@@ -663,12 +674,15 @@ const UA=navigator.userAgent;
 const IOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
 const SAFARI=/^((?!chrome|android|crios|fxios|edg).)*safari/i.test(UA);
 const CAN_ALWAYS=!!SR&&!IOS&&!SAFARI; // 常時待ち受けはChrome/Edge系のみ安定
+// Safari（iPhone・Mac）はタップした瞬間しか声を出せないため、「もう一度タップ／指を離す」で答える
+const NEED_TAP=IOS||SAFARI;
 let rec=null,always=false,active=false,paused=false,hotUntil=0,oneShot=false;
 function setOrb(){
   const o=$("#orb"),f=$("#fab");if(f){f.classList.toggle("listen",active&&!speaking);f.classList.toggle("speak",speaking)}o.classList.toggle("speak",speaking);o.classList.toggle("listen",active&&!speaking);o.classList.toggle("hot",Date.now()<hotUntil&&!speaking);
   $("#liveDot").classList.toggle("live",always);$("#liveTxt").textContent=always?"ハンズフリー中「イリス」と呼んでください":active?"聞いています":"待機中";
   $("#micBtn span").textContent=always?"ハンズフリーをOFF":"ハンズフリーをON";
-  $("#status").textContent=fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?"聞いています…":"マイクボタン（丸いボタン・右下🎙"+(IOS||/Android/.test(UA)?"":"・スペースキー")+"）を押して話しかけてください。";
+  o.classList.toggle("ready",!!heardText);if(f)f.classList.toggle("ready",!!heardText);
+  $("#status").textContent=heardText&&!speaking?"👆 もう一度タップすると、すぐ声で答えます（押したまま話した時は指を離す）":fbMsg&&!active&&!speaking?fbMsg:speaking?"イリスが話しています…":Date.now()<hotUntil?"聞いています。どうぞ話してください。":always?"「イリス」と呼びかけると反応します。":active?(NEED_TAP?"聞いています…話し終わったら、もう一度タップ":"聞いています…"):"マイクボタン（丸いボタン・右下🎙"+(IOS||/Android/.test(UA)?"":"・スペースキー")+"）を押して話しかけてください。";
   if(fbMsg&&!active&&!speaking)$("#status").insertAdjacentHTML("beforeend",' <a href="#" onclick="openTrouble(fbLinkIdx());return false" style="color:var(--plum);font-weight:700">くわしい方法 ›</a>');
 }
 function hot(ms,tap){hotUntil=Date.now()+ms;setOrb();if(!always&&!active&&(tap||CAN_ALWAYS))startRec(true);setTimeout(setOrb,ms+50)}
@@ -686,9 +700,12 @@ function startRec(single){
     if(done||!text)return;
     if(!(hasWake(text)||Date.now()<hotUntil||oneShot))return;
     if(oneShot||!CAN_ALWAYS){done=true;try{rec.stop()}catch(e){}}
-    pending="";hotUntil=0;setOrb();$("#heard").textContent="🎙 "+text;
-    handle(hasWake(text)?text:"イリス "+text);
+    pending="";hotUntil=0;$("#heard").textContent="🎙 "+text;
+    if(NEED_TAP){heardText=text;setOrb();return} // 答えはタップの瞬間に
+    setOrb();handle(hasWake(text)?text:"イリス "+text);
   };
+  rec.getText=()=>pending||"";
+  rec.cancelPending=()=>{done=true;pending="";clearTimeout(silence)};
   $("#status").textContent="マイクを準備しています…";
   rec.onstart=()=>{active=true;setOrb()};
   rec.onresult=e=>{
@@ -742,13 +759,30 @@ document.addEventListener("click",e=>{
   const d=e.target.closest(".del");if(d){rows.splice(Number(d.dataset.i),1);save()}
   const n=e.target.closest(".nav");if(n){$$(".nav").forEach(x=>x.classList.toggle("on",x===n));$$(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+n.dataset.view));$("#crumbT").textContent=n.textContent.trim()}
 });
-$("#orb").onclick=()=>{if(synth)synth.cancel();speaking=false;if(!always&&active){try{rec.abort()}catch(e){}active=false}fbMsg="";$("#sayBtn").classList.remove("pulse");if(IOS)playSilent();hot(9000,true)};
+// ---- 押して話す：タップで開始→もう一度タップで回答／押したまま話して離すと回答 ----
+function startListening(){if(synth)synth.cancel();speaking=false;heardText="";if(!always&&active){try{rec.abort()}catch(e){}active=false}fbMsg="";$("#sayBtn").classList.remove("pulse");if(IOS)playSilent();hot(9000,true)}
+function answerNow(){ // タップ（ユーザー操作）の瞬間に集計して読み上げる
+  const text=heardText||(rec&&active&&rec.getText?rec.getText():"");
+  heardText="";if(rec&&rec.cancelPending)rec.cancelPending();if(rec&&active){try{rec.abort()}catch(e){}active=false}hotUntil=0;
+  if(!text){setOrb();$("#status").textContent="声が聞き取れませんでした。もう一度押して話してください。";return}
+  $("#heard").textContent="🎙 "+text;gestureNow=true;
+  try{handle(hasWake(text)?text:"イリス "+text,true)}finally{gestureNow=false}
+}
+let pressAt=0,startedByPress=false,holdDone=false;
+function pressStart(){pressAt=Date.now();holdDone=false;startedByPress=false;
+  if(!heardText&&!(active&&!always)){startListening();startedByPress=true}}
+["orb","fab"].forEach(id=>{const el=$("#"+id);
+  el.addEventListener("pointerdown",e=>{if(e.button>0)return;pressStart()});
+  // 指を離した瞬間（タッチ）＝iPhoneが声を許す瞬間。押したまま話した時はここで答える
+  el.addEventListener("pointerup",e=>{if(e.pointerType!=="mouse"&&startedByPress&&Date.now()-pressAt>600){holdDone=true;answerNow()}});
+  el.addEventListener("click",e=>{e.preventDefault();if(holdDone){holdDone=false;return}if(!startedByPress)answerNow();startedByPress=false});
+  el.addEventListener("contextmenu",e=>e.preventDefault());
+});
 $("#micBtn").onclick=()=>{if(always){stopRec();speak("ハンズフリーをオフにしました。")}else{always=true;startRec(false);setOrb();speak("ハンズフリーを始めます。イリス、と呼んでくださいね。")}};
-$("#fab").onclick=()=>$("#orb").click();
 $("#faqQ").oninput=e=>{const q=e.target.value.trim();$$("#faq details").forEach(d=>{const hit=!q||d.textContent.includes(q);d.style.display=hit?"":"none";if(q&&hit)d.open=true})};
 const openTrouble=i=>{$('.nav[data-view="trouble"]').click();if(i!=null){const d=$$("#faq details")[i];d.open=true;d.scrollIntoView({behavior:"smooth",block:"start"})}};
 window.openTrouble=openTrouble;window.fbLinkIdx=()=>fbLink;
-document.addEventListener("keydown",e=>{if(e.code==="Space"&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();$("#orb").click()}});
+document.addEventListener("keydown",e=>{if(e.code==="Space"&&!e.repeat&&!/INPUT|TEXTAREA|SELECT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();if(heardText||(active&&!always))answerNow();else startListening()}});
 $("#askForm").onsubmit=e=>{e.preventDefault();const v=$("#askIn").value.trim();if(!v)return;$("#askIn").value="";handle(hasWake(v)?v:"イリス "+v)};
 $("#replay").onclick=()=>speak($("#ansSay").textContent,true);
 $("#sayBtn").onclick=()=>{$("#sayBtn").classList.remove("pulse");speak(lastSpeech,true)};
