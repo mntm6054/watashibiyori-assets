@@ -27,7 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
-const VERSION_ = "22.2";
+const VERSION_ = "22.3";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -50,6 +50,7 @@ function doGet(e) {
     if (p.a === "tts") return out_(tts_(p.text));
     if (p.a === "draft") return out_(draft_(p));
     if (p.a === "fixslots") return out_(fixSlots_());
+    if (p.a === "edit") return out_(edit_(p));
     if (p.a === "srcs") return out_(srcs_());
     if (p.a === "skip") return out_(skip_(p.src));
     if (p.a === "upload") return out_(upload_(p));
@@ -146,6 +147,34 @@ function fixSlots_() {
     moved.push({ no: r[0], from: k, to: at });
   });
   return { ok: true, moved: moved };
+}
+// 自動リライト案（下書き・承認待ちのR番号だけ）の本文・ツリー・予定日時を直す。人が書いた行と承認済みの行には触らない
+function edit_(p) {
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const t = postSheet_(p.acct), sh = t.sh, n = sh.getLastRow();
+    const v = n > 1 ? sh.getRange(2, 1, n - 1, 9).getValues() : [];
+    const i = v.findIndex(function (r) { return String(r[0]) === String(p.no || ""); });
+    if (i < 0) return { ok: false, error: "その番号はありません" };
+    const r = v[i];
+    if (String(r[8]).indexOf(AUTO_TAG_) !== 0 || !/下書き|承認待ち/.test(r[5])) return { ok: false, error: "自動リライト案の下書き・承認待ちだけ直せます" };
+    const out = { ok: true, no: r[0] };
+    if (p.at) {
+      const k = slotKey_(p.at, t.tz);
+      if (!k) return { ok: false, error: "予定日時の形が違います（例 2026-12-18 22:30）" };
+      if (takenSlots_(v, t.tz, i)[k]) return { ok: false, error: "その時刻は埋まっています" };
+      if (new Date(k.replace(" ", "T") + ":00+09:00").getTime() < Date.now() + 3 * 3600e3) return { ok: false, error: "3時間より先の時刻にしてください" };
+      sh.getRange(i + 2, 2).setNumberFormat("@").setValue(k); out.at = k;
+    }
+    if (p.text) {
+      const head = String(p.text).split(/\n/)[0];
+      if (v.some(function (x, j) { return j !== i && String(x[2]).split(/\n/)[0] === head; })) return { ok: false, error: "同じ書き出しの投稿があります", dup: true };
+      sh.getRange(i + 2, 3).setValue(p.text); out.text = true;
+    }
+    if (p.tree != null && p.tree !== "") sh.getRange(i + 2, 4).setValue(p.tree === "-" ? "" : p.tree);
+    if (p.note) sh.getRange(i + 2, 9).setValue(String(r[8]) + "／" + p.note);
+    return out;
+  } finally { lock.releaseLock(); }
 }
 // 取り込み済みのバズ元（ファイルID）一覧：同じスクショを二度書かないため
 function srcs_() {
