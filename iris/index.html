@@ -581,9 +581,18 @@ const S_=()=>window.speechSynthesis?`話中=${speechSynthesis.speaking?"○":"×
 const silentEl=(()=>{const n=2400,b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
   w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,16000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
   const a=new Audio(URL.createObjectURL(new Blob([b],{type:"audio/wav"})));a.setAttribute("playsinline","");a.preload="auto";return a})();
+// 合図音（ピコン）：タップなしで音声ファイルが鳴るかの確認と、「聞き取りました」の合図
+const chimeURL=(()=>{const sr=16000,n=Math.floor(sr*0.32),b=new ArrayBuffer(44+n*2),v=new DataView(b),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+  w(0,"RIFF");v.setUint32(4,36+n*2,true);w(8,"WAVEfmt ");v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,"data");v.setUint32(40,n*2,true);
+  for(let i=0;i<n;i++){const t=i/sr,f=t<0.14?880:1320,lt=t<0.14?t:t-0.14,env=Math.max(0,1-lt/0.18)*Math.min(1,lt*200);v.setInt16(44+i*2,Math.sin(2*Math.PI*f*t)*env*9000,true)}
+  return URL.createObjectURL(new Blob([b],{type:"audio/wav"}))})();
+const silentURL=()=>silentEl.__src||(silentEl.__src=silentEl.src);
+function playChime(){if(!IOS)return;try{silentURL();silentEl.pause();silentEl.loop=false;silentEl.src=chimeURL;
+  silentEl.onended=()=>{silentEl.onended=null;silentEl.src=silentURL()};
+  const pr=silentEl.play();if(pr)pr.then(()=>D("合図音（タップなし）：再生成功")).catch(e=>D("合図音（タップなし）：失敗 "+e.name))}catch(e){D("合図音：失敗 "+e.message)}}
 const playSilent=()=>{try{silentEl.currentTime=0;return silentEl.play().catch(()=>{})}catch(e){return Promise.resolve()}};
 // iPhone対策⑤：消音（サイレント）モードでも聞こえるよう、読み上げ中は無音の音声を「音楽と同じ扱い」で流し続ける
-const keepAudioOn=()=>{if(!IOS)return;try{silentEl.loop=true;silentEl.currentTime=0;const pr=silentEl.play();if(pr)pr.then(()=>D("無音再生：開始（消音モード対策）")).catch(e=>D("無音再生：失敗 "+e.name))}catch(e){D("無音再生：失敗 "+e.message)}};
+const keepAudioOn=()=>{if(!IOS)return;try{if(silentEl.__src&&silentEl.src!==silentEl.__src){silentEl.onended=null;silentEl.src=silentEl.__src}silentEl.loop=true;silentEl.currentTime=0;const pr=silentEl.play();if(pr)pr.then(()=>D("無音再生：開始（消音モード対策）")).catch(e=>D("無音再生：失敗 "+e.name))}catch(e){D("無音再生：失敗 "+e.message)}};
 // iPhone対策⑥：音の出し方を切り替える（聞く時＝録音モード、答える時＝再生モード：本体スピーカー・消音モードでも鳴る）
 const setSession=t=>{try{if(navigator.audioSession&&navigator.audioSession.type!==t){navigator.audioSession.type=t;D("音のモード："+t)}}catch(e){D("音のモード切替失敗 "+e.message)}};
 const keepAudioOff=()=>{if(!IOS)return;try{silentEl.pause();silentEl.loop=false}catch(e){}};
@@ -715,7 +724,7 @@ function startRec(single){
     if(!(hasWake(text)||Date.now()<hotUntil||oneShot))return;
     if(oneShot||!CAN_ALWAYS){done=true;try{rec.stop()}catch(e){}}
     pending="";hotUntil=0;$("#heard").textContent="🎙 "+text;
-    if(NEED_TAP){heardText=text;setOrb();return} // 答えはタップの瞬間に
+    if(NEED_TAP){heardText=text;setOrb();setSession("playback");setTimeout(playChime,350);return} // 答えはタップの瞬間に（合図音はタップなしで鳴るかの確認も兼ねる）
     setOrb();handle(hasWake(text)?text:"イリス "+text);
   };
   rec.getText=()=>pending||"";
@@ -842,7 +851,7 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
-D("イリス 版17 ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
+D("イリス 版18 ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
 // --- 端末対応 ---
 if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
