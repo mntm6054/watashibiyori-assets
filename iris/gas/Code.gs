@@ -27,7 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
-const VERSION_ = "22.4";
+const VERSION_ = "22.5";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -157,7 +157,10 @@ function edit_(p) {
     const i = v.findIndex(function (r) { return String(r[0]) === String(p.no || ""); });
     if (i < 0) return { ok: false, error: "その番号はありません" };
     const r = v[i];
-    if (String(r[8]).indexOf(AUTO_TAG_) !== 0 || !/下書き|承認待ち/.test(r[5])) return { ok: false, error: "自動リライト案の下書き・承認待ちだけ直せます" };
+    // owner_ok=1：ヌナが「変えて」と言った時だけ。人が書いた行・承認済みの行も直せる（投稿済み・投稿中は直せない）
+    const owner = String(p.owner_ok || "") === "1";
+    if (owner ? /投稿済|投稿中/.test(r[5]) : (String(r[8]).indexOf(AUTO_TAG_) !== 0 || !/下書き|承認待ち/.test(r[5])))
+      return { ok: false, error: owner ? "投稿済み・投稿中の行は直せません" : "自動リライト案の下書き・承認待ちだけ直せます（ヌナのOKがあれば owner_ok=1）" };
     const out = { ok: true, no: r[0] };
     if (p.at) {
       const k = slotKey_(p.at, t.tz);
@@ -172,7 +175,7 @@ function edit_(p) {
       sh.getRange(i + 2, 3).setValue(p.text); out.text = true;
     }
     if (p.tree != null && p.tree !== "") sh.getRange(i + 2, 4).setValue(p.tree === "-" ? "" : p.tree);
-    if (p.note) sh.getRange(i + 2, 9).setValue(String(r[8]) + "／" + p.note);
+    if (p.note || owner) sh.getRange(i + 2, 9).setValue(String(r[8]) + "／" + (owner ? "ヌナOKでイリスが修正" + Utilities.formatDate(new Date(), t.tz, "M/d HH:mm") + (p.note ? "：" : "") : "") + (p.note || ""));
     return out;
   } finally { lock.releaseLock(); }
 }
