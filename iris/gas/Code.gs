@@ -27,7 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
-const VERSION_ = "24";
+const VERSION_ = "25";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -67,9 +67,9 @@ function doGet(e) {
     if (p.a === "ping") {
       const cats = {};
       all.forEach(function (r) { cats[r.category] = 1; });
-      return out_({ ok: true, count: all.length, categories: Object.keys(cats), name: book_().getName(), tts: tts, sns: sns.errors, v: VERSION_, drafts: draftCount_(), memos: memos_(), goals: goals_() });
+      return out_({ ok: true, count: all.length, categories: Object.keys(cats), name: book_().getName(), tts: tts, sns: sns.errors, v: VERSION_, drafts: draftCount_(), memos: memos_(), goals: goals_(), stock: stock_() });
     }
-    return out_({ ok: true, items: all, posts: sns.posts, tts: tts, sns: sns.errors, drafts: draftCount_(), memos: memos_(), goals: goals_(), v: VERSION_ });
+    return out_({ ok: true, items: all, posts: sns.posts, tts: tts, sns: sns.errors, drafts: draftCount_(), memos: memos_(), goals: goals_(), stock: stock_(), v: VERSION_ });
   } catch (err) {
     return out_({ ok: false, error: String(err) });
   }
@@ -313,6 +313,32 @@ function recent_() {
   return { ok: true, rows: rows.map(function (r) { return { no: r[0], at: slotKey_(r[1], t.tz) || r[1], st: r[5], text: r[2], memo: r[8] }; }) };
 }
 // 承認待ちの自動リライト案の本数（朝の報告で読み上げる）
+// 写メの状況：送った枚数・使えた枚数・使わなかった枚数・これから読む枚数と、何日何時の投稿文まであるか
+function stock_() {
+  try {
+    const s = cfg_("SNS_SHEETS", []).filter(function (x) { return x.buzz && x.posts; })[0];
+    if (!s) return null;
+    const t = postSheet_(), n = t.sh.getLastRow(), used = {}, now = Utilities.formatDate(new Date(), t.tz, "yyyy-MM-dd HH:mm");
+    let until = "", drafts = 0;
+    if (n > 1) t.sh.getRange(2, 2, n - 1, 8).getValues().forEach(function (r) {
+      const m = String(r[7]).match(/元：([^／]+)/); if (m) used[m[1]] = 1;
+      const at = slotKey_(r[0], t.tz), st = String(r[4]);
+      if (!at || at < now || /投稿済|時間切れ|エラー|投稿中/.test(st)) return;
+      if (at > until) until = at;
+      if (/下書き|承認待ち/.test(st)) drafts++;
+    });
+    const skip = {}; String(PropertiesService.getScriptProperties().getProperty("BUZZ_SKIP") || "").split(",").forEach(function (id) { if (id) skip[id] = 1; });
+    const it = DriveApp.getFolderById(s.buzz).getFiles(); let sent = 0, ok = 0, ng = 0;
+    while (it.hasNext()) {
+      const f = it.next();
+      if (!/^image\//.test(f.getMimeType()) || /接続テスト/.test(f.getName())) continue;
+      sent++; const id = f.getId();
+      if (used[id]) ok++; else if (skip[id]) ng++;
+    }
+    return { sent: sent, used: ok, skipped: ng, waiting: sent - ok - ng, until: until, drafts: drafts };
+  } catch (e) { return null; }
+}
+
 function draftCount_() {
   try {
     const t = postSheet_(), n = t.sh.getLastRow();
