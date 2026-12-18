@@ -27,7 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
-const VERSION_ = "22.5";
+const VERSION_ = "23";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -51,6 +51,7 @@ function doGet(e) {
     if (p.a === "draft") return out_(draft_(p));
     if (p.a === "fixslots") return out_(fixSlots_());
     if (p.a === "edit") return out_(edit_(p));
+    if (p.a === "settype") return out_(settype_(p));
     if (p.a === "srcs") return out_(srcs_());
     if (p.a === "skip") return out_(skip_(p.src));
     if (p.a === "upload") return out_(upload_(p));
@@ -149,6 +150,23 @@ function fixSlots_() {
   return { ok: true, moved: moved };
 }
 // 自動リライト案（下書き・承認待ちのR番号だけ）の本文・ツリー・予定日時を直す。人が書いた行と承認済みの行には触らない
+// 型の札だけを付ける：メモに「型：」がまだ無い行に「型：〇〇」を書き足す（本文・日時・状態は一切さわらない）
+function settype_(p) {
+  const ty = String(p.type || "").trim().replace(/[／\/]/g, "・").slice(0, 20);
+  if (!ty) return { ok: false, error: "型が空です" };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const t = postSheet_(p.acct), sh = t.sh, n = sh.getLastRow();
+    const v = n > 1 ? sh.getRange(2, 1, n - 1, 9).getValues() : [];
+    const i = v.findIndex(function (r) { return String(r[0]) === String(p.no || ""); });
+    if (i < 0) return { ok: false, error: "その番号はありません" };
+    const memo = String(v[i][8] || "");
+    if (/型：/.test(memo)) return { ok: true, no: v[i][0], skipped: "もう型があります" };
+    sh.getRange(i + 2, 9).setValue((memo ? memo + "／" : "") + "型：" + ty);
+    return { ok: true, no: v[i][0], type: ty };
+  } finally { lock.releaseLock(); }
+}
+
 function edit_(p) {
   const lock = LockService.getScriptLock(); lock.waitLock(20000);
   try {
@@ -349,6 +367,12 @@ function readSns_() {
       const ss = SpreadsheetApp.openById(s.id), nm = s.name;
       const tz = ss.getSpreadsheetTimeZone() || Session.getScriptTimeZone() || "Asia/Tokyo"; // シートの時間帯で日付・時刻を読む
       const col = function (head, re) { for (let i = 0; i < head.length; i++) if (re.test(String(head[i]))) return i; return -1; };
+      // 投稿管理シートのメモ「型：〇〇」を管理番号でひもづける（型ごとの伸びを見るため）
+      const types = {};
+      if (s.posts) try {
+        const ps = SpreadsheetApp.openById(s.posts), psh = ps.getSheetByName("シート1") || ps.getSheets()[0], pn = psh.getLastRow();
+        if (pn > 1) psh.getRange(2, 1, pn - 1, 9).getValues().forEach(function (r) { const m = String(r[8]).match(/型：([^／\/]+)/); if (m) types[String(r[0]).trim()] = m[1].trim(); });
+      } catch (e) { res.errors.push(nm + "の投稿管理：" + e); }
       const jt = ss.getSheetByName("実績");
       if (jt && jt.getLastRow() > 1) {
         const rg = jt.getDataRange(), v = rg.getValues(), dv = rg.getDisplayValues(), h = v[0];
@@ -362,7 +386,8 @@ function readSns_() {
           if (views !== null) res.items.push({ date: date, category: nm + "の表示", value: views, unit: "回", src: nm });
           if (likes !== null) res.items.push({ date: date, category: nm + "のいいね", value: likes, unit: "件", src: nm });
           if (cm !== null) res.items.push({ date: date, category: nm + "のコメント", value: cm, unit: "件", src: nm });
-          res.posts.push({ acct: nm, date: date, time: time, no: cN >= 0 ? String(v[i][cN]) : "", head: String(v[i][cB] || "").split(/\n/)[0].slice(0, 60), views: views, likes: likes, comments: cm });
+          const no = cN >= 0 ? String(v[i][cN]).trim() : "";
+          res.posts.push({ acct: nm, date: date, time: time, no: no, type: types[no] || "", head: String(v[i][cB] || "").split(/\n/)[0].slice(0, 60), views: views, likes: likes, comments: cm });
         }
       }
       const dt = ss.getSheetByName("日次");
