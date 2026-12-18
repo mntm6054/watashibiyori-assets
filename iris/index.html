@@ -289,7 +289,7 @@ h1,h2,h3,p,.chip,.btn{overflow-wrap:anywhere}
               <li>表示された「ウェブアプリのURL」と合言葉を下に入れて「接続テスト」</li>
             </ol>
             <div class="row" style="margin-top:8px"><button class="btn sm ghost" id="copyGas" type="button">連携スクリプトをコピー</button><button class="btn sm ghost" id="copySet" type="button">設定をコピー</button><a class="btn sm ghost" href="gas/Code.gs" target="_blank" style="text-decoration:none">スクリプトを表示</a></div>
-            <div class="note" style="margin-top:6px">イリスを新しくする時は「Code」だけ全部貼り替えます。「設定」（合言葉・キー）はそのままでOK。SNSの数字（例：投稿ごとの表示・いいね・フォロワー）は「設定」の <code>SNS_SHEETS</code> にシートを書くと、「イリス、今朝の報告」「今週いちばん伸びた投稿は？」「型ごとの結果は？」「時間帯ごとの結果は？」で答えます（型は投稿管理シートのメモの「型：〇〇」から読みます）。<br>シートは「日付｜項目｜数値｜単位」の縦の形でも、「日付｜売上(円)｜問い合わせ(件)…」の横の形でも読めます。声で記録した数字は「データ」シートに自動で書き込まれます。</div></div>
+            <div class="note" style="margin-top:6px">イリスを新しくする時は「Code」だけ全部貼り替えます。「設定」（合言葉・キー）はそのままでOK。SNSの数字（例：投稿ごとの表示・いいね・フォロワー）は「設定」の <code>SNS_SHEETS</code> にシートを書くと、「イリス、今朝の報告」「今週いちばん伸びた投稿は？」「型ごとの結果は？」「時間帯ごとの結果は？」「今日のコメント回り」「今週の振り返り」「目標まであと何人？」で答えます（型は投稿管理シートのメモの「型：〇〇」から読みます）。<br>シートは「日付｜項目｜数値｜単位」の縦の形でも、「日付｜売上(円)｜問い合わせ(件)…」の横の形でも読めます。声で記録した数字は「データ」シートに自動で書き込まれます。</div></div>
           <div><label>ウェブアプリのURL（…/exec）または 公開CSVのURL</label><input id="sUrl" placeholder="https://script.google.com/macros/s/xxxx/exec"></div>
           <div><label>合言葉（スクリプトの KEY と同じ言葉）</label><input id="sKey" placeholder="iris-0000" autocomplete="off"></div>
           <div class="row"><button class="btn sm" id="sTest" type="button">接続テスト</button><button class="btn sm ghost" id="sSync" type="button">今すぐ読み込む</button><button class="btn sm ghost" id="sOff" type="button">連携を解除</button></div>
@@ -404,7 +404,7 @@ const LS={get:(k,d)=>{try{const v=localStorage.getItem("iris_"+k);return v==null
 
 /* ---------- data ---------- */
 let rows=LS.get("rows",null);
-let remote=[],snsPosts=LS.get("posts",[]),drafts=LS.get("drafts",null);
+let remote=[],snsPosts=LS.get("posts",[]),drafts=LS.get("drafts",null),memos=LS.get("memos",{}),goals=LS.get("goals",{});
 const cfg=Object.assign({url:"",voice:"",rate:1.05,wake:""},LS.get("cfg",{}));
 {const base="イリス,いりす,アイリス,イリース,入りす,エリス,イギリス,iris,Iris".split(",");const cur=(cfg.wake||"").split(",").map(x=>x.trim()).filter(Boolean);base.forEach(w=>{if(!cur.includes(w))cur.push(w)});cfg.wake=cur.join(",")}
 const pad=n=>String(n).padStart(2,"0");
@@ -582,7 +582,7 @@ async function sync(quiet){
     if(isGAS()){
       const j=await (await fetch(gasURL({a:"list"}),{cache:"no-store"})).json();
       if(!j.ok)throw new Error(j.error||"エラー");
-      data=j.items.map(x=>Object.assign({src:"シート"},x));snsPosts=j.posts||[];LS.set("posts",snsPosts);drafts=typeof j.drafts==="number"?j.drafts:null;LS.set("drafts",drafts);ttsCloud=!!j.tts;LS.set("tts",ttsCloud);
+      data=j.items.map(x=>Object.assign({src:"シート"},x));snsPosts=j.posts||[];LS.set("posts",snsPosts);drafts=typeof j.drafts==="number"?j.drafts:null;LS.set("drafts",drafts);memos=j.memos||{};LS.set("memos",memos);goals=j.goals||{};LS.set("goals",goals);ttsCloud=!!j.tts;LS.set("tts",ttsCloud);
     }else{
       const t=await (await fetch(cfg.url,{cache:"no-store"})).text();
       try{const j=JSON.parse(t);data=(Array.isArray(j)?j:j.items||j.rows||[]).map(x=>({date:String(x.date).slice(0,10).replace(/\//g,"-"),category:x.category||x.item||x.項目,value:Number(x.value??x.数値),unit:x.unit||x.単位||"",src:"外部"})).filter(x=>x.category&&!isNaN(x.value))}
@@ -765,6 +765,14 @@ function groupReport(kind,t){
   s+="2本以上ある"+label+"だけで比べています。";
   return {text:s,show:()=>showPosts(`${who}${label}ごとの平均表示`,s,rows,[[label+"の数",rows.length+"つ"],["比べた投稿",rows.reduce((a,r)=>a+r.n,0)+"本"],["全体の平均",fmt(Math.round(all),"回")],["1位の平均",fmt(rows[0].views,"回")]])};
 }
+// フォロワー目標までの進み具合（目標は設定.gsのgoals。無ければ30→100→300→1000人）
+function goalText(a,n){const g=(goals[a]&&goals[a].length?goals[a]:[30,100,300,1000]).map(Number).sort((x,y)=>x-y);const next=g.find(x=>x>n);
+  if(next==null)return `目標の${sayNum(g[g.length-1],"人")}を超えています。`;const done=g.filter(x=>x<=n).length;
+  return `${done?`${done}つ目の目標を達成済みで、`:""}次の目標の${sayNum(next,"人")}まで、あと${sayNum(next-n,"人")}です。`}
+function memoAnswer(k){const m=memos[k];const name=k==="cmt"?"今日のコメント回り案":"週の振り返り";
+  if(!m)return k==="cmt"?"今日のコメント回り案は、まだありません。バズ投稿の写メを送ると、次の自動作業（朝6時・昼1時・夜7時ごろ）で作ります。":"週の振り返りは、まだありません。毎週金曜の朝にできます。";
+  const d=new Date(m.at),dd=new Date(m.at+9*3600e3).toISOString();const body=String(m.text).replace(/\n+/g,"。").replace(/。+/g,"。");
+  const s=`${name}です（${jpDate(dd.slice(0,10))}${jpTime(dd.slice(11,16))}作成）。${body}`;return s}
 function morningReport(t){
   const list=accts();if(!list.length)return null;const ac=list.find(a=>t.includes(a));
   const p=period("昨日");const out=[];let showFn=null;
@@ -778,8 +786,10 @@ function morningReport(t){
       s+=tl||tc?`いいねは${sayNum(tl,"件")}、コメントは${sayNum(tc,"件")}ありました。`:"いいねとコメントは、まだ0件です。";
       if(!showFn)showFn=()=>showPosts(`${a}の昨日の報告`,out.join(""),withV,[["投稿",ps.length+"本"],["表示の合計",fmt(tv,"回")],["いいね",fmt(tl,"件")],["コメント",fmt(tc,"件")]]);}
     const fc=a+"のフォロワー";if(cats().has(fc)){const f=all().filter(r=>r.category===fc).sort((x,y)=>x.date<y.date?-1:1);const last=f[f.length-1],prev=f[f.length-2];
-      s+=`フォロワーは${sayNum(last.value,"人")}`;s+=prev?(last.value>prev.value?`で、前の日より${sayNum(last.value-prev.value,"人")}増えました。`:last.value<prev.value?`で、前の日より${sayNum(prev.value-last.value,"人")}減りました。`:"で、前の日と同じです。"):"です。"}
+      s+=`フォロワーは${sayNum(last.value,"人")}`;s+=prev?(last.value>prev.value?`で、前の日より${sayNum(last.value-prev.value,"人")}増えました。`:last.value<prev.value?`で、前の日より${sayNum(prev.value-last.value,"人")}減りました。`:"で、前の日と同じです。"):"です。"
+      s+=goalText(a,last.value)}
     out.push(s)}
+  if(memos.cmt)out.push(`今日のコメント回り案もできています。「イリス、今日のコメント回り」で聞けます。`);
   if(drafts>0)out.push(`バズ元から作ったリライト案が${sayNum(drafts,"本")}、承認待ちです。夜8時のメールで確認してくださいね。`);
   return {text:out.join(""),show:()=>showFn&&showFn()};
 }
@@ -809,6 +819,9 @@ async function handle(raw,gesture){
   t=fixAcct(t);
   // SNS：朝の報告・伸びた投稿
   if(accts().length&&/朝の報告|今朝の報告|報告して|(昨日|きのう)の(報告|結果|成果)|おはよう/.test(t)){const r=morningReport(t);if(r){r.show();log("ai",r.text);return speak(r.text)}}
+  if(/コメント回り|コメントしに|どこにコメント|コメント案/.test(t)){const r=memoAnswer("cmt");log("ai",r);return speak(r)}
+  if(/振り返り|ふりかえり|週のまとめ|今週のまとめ/.test(t)){const r=memoAnswer("week");log("ai",r);return speak(r)}
+  if(/目標|あと何人|あとなんにん/.test(t)&&accts().length){const a=accts().find(x=>t.includes(x))||accts()[0],fc=a+"のフォロワー";const f=all().filter(r=>r.category===fc).sort((x,y)=>x.date<y.date?-1:1);if(f.length){const r=`${a}のフォロワーは今${sayNum(f[f.length-1].value,"人")}。`+goalText(a,f[f.length-1].value);log("ai",r);return speak(r)}}
   if(snsPosts.length&&/型(ごと|別|べつ)|どの型|型の(結果|成績|比較|くらべ)/.test(t)){const r=groupReport("type",t);r.show&&r.show();log("ai",r.text);return speak(r.text)}
   if(snsPosts.length&&/時間帯|何時(が|に)|どの時間|時間(ごと|別)/.test(t)){const r=groupReport("slot",t);r.show&&r.show();log("ai",r.text);return speak(r.text)}
   if(snsPosts.length&&/(一番|いちばん|最も|もっとも|ベスト|トップ|よく)(.{0,6})(伸び|見られ|表示|人気|反応)|伸びた投稿|伸びてる投稿|ランキング|人気の投稿/.test(t)){const r=bestPosts(t);r.show&&r.show();log("ai",r.text);return speak(r.text)}
@@ -915,7 +928,7 @@ function resumeRec(){paused=false;if(always)setTimeout(()=>startRec(false),300)}
 function render(){
   const c=cats();
   $("#catList").innerHTML=[...c.keys()].map(k=>`<option value="${k}">`).join("");
-  const sns=accts().length?`<button class="chip" data-q="イリス、今朝の報告">☀ 今朝の報告</button><button class="chip" data-q="イリス、型ごとの結果は？">🧪 型ごとの結果</button><button class="chip" data-q="イリス、時間帯ごとの結果は？">🕘 時間帯ごとの結果</button><button class="chip" data-q="イリス、今週いちばん伸びた投稿は？">📈 今週いちばん伸びた投稿は？</button>`:"";
+  const sns=accts().length?`<button class="chip" data-q="イリス、今朝の報告">☀ 今朝の報告</button><button class="chip" data-q="イリス、今日のコメント回り">💬 今日のコメント回り</button><button class="chip" data-q="イリス、今週の振り返り">📅 今週の振り返り</button><button class="chip" data-q="イリス、型ごとの結果は？">🧪 型ごとの結果</button><button class="chip" data-q="イリス、時間帯ごとの結果は？">🕘 時間帯ごとの結果</button><button class="chip" data-q="イリス、今週いちばん伸びた投稿は？">📈 今週いちばん伸びた投稿は？</button>`:"";
   $("#buzzBox").hidden=!(isGAS()&&accts().length);
   $("#chips").innerHTML=sns+[...c.keys()].slice(0,sns?4:6).map(k=>`<button class="chip" data-q="イリス、${k}の集計結果は？">${k}の集計結果は？</button>`).join("")+`<button class="chip" data-q="イリス、今週の全部まとめて">今週の全部まとめて</button>`;
   $("#sampleBanner").style.display=rows.some(r=>r.src==="見本")?"flex":"none";
@@ -1006,7 +1019,7 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
-D("イリス 版23 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
+D("イリス 版24 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
 // --- 端末対応 ---
 if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
@@ -1021,7 +1034,7 @@ let unlocked=false;const unlock=()=>{if(unlocked||!synth)return;unlocked=true;D(
 // アプリとして追加（Chrome/Edge/Android）
 let deferred=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#installBtn").style.display="";$("#envTxt").textContent=$("#envTxt").textContent||"イリスをアプリとして追加すると、ワンタップで呼び出せます。";$("#envBanner").style.display="flex"});
 $("#installBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("#installBtn").style.display="none"};
-const APPV="23";
+const APPV="24";
 if(location.protocol!=="file:")fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(async v=>{v=v.trim();if(!v||v===APPV||sessionStorage.getItem("healed")===v)return;sessionStorage.setItem("healed",v);D("新しい版"+v+"を検出：入れ替えます");try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()}).catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
   let reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded||!navigator.serviceWorker.controller)return;reloaded=true;location.reload()})} // 新しい版が届いたら自動で入れ替える
