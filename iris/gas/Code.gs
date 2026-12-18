@@ -27,7 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
-const VERSION_ = "23";
+const VERSION_ = "24";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -58,6 +58,8 @@ function doGet(e) {
     if (p.a === "buzzlog") return out_(buzzlog_(p));
     if (p.a === "buzz") return out_(buzz_(p));
     if (p.a === "recent") return out_(recent_());
+    if (p.a === "memo") return out_(memo_(p));
+    if (p.a === "buzzlist") return out_(buzzlist_());
     const items = readAll_();
     const sns = readSns_();
     const all = items.concat(sns.items);
@@ -65,9 +67,9 @@ function doGet(e) {
     if (p.a === "ping") {
       const cats = {};
       all.forEach(function (r) { cats[r.category] = 1; });
-      return out_({ ok: true, count: all.length, categories: Object.keys(cats), name: book_().getName(), tts: tts, sns: sns.errors, v: VERSION_, drafts: draftCount_() });
+      return out_({ ok: true, count: all.length, categories: Object.keys(cats), name: book_().getName(), tts: tts, sns: sns.errors, v: VERSION_, drafts: draftCount_(), memos: memos_(), goals: goals_() });
     }
-    return out_({ ok: true, items: all, posts: sns.posts, tts: tts, sns: sns.errors, drafts: draftCount_() });
+    return out_({ ok: true, items: all, posts: sns.posts, tts: tts, sns: sns.errors, drafts: draftCount_(), memos: memos_(), goals: goals_(), v: VERSION_ });
   } catch (err) {
     return out_({ ok: false, error: String(err) });
   }
@@ -249,6 +251,50 @@ function buzzlog_(p) {
   } else sh.appendRow(row);
   return { ok: true, row: i >= 0 ? i + 2 : sh.getLastRow() };
 }
+/* ---------- イリスのメモ（コメント回り案・週の振り返り）：投稿管理ブックの「イリスのメモ」タブ ---------- */
+const MEMO_HEAD_ = ["日時", "種類", "内容"];
+function memoSheet_(make) {
+  const ss = postSheet_().sh.getParent();
+  let sh = ss.getSheetByName("イリスのメモ");
+  if (!sh && make) { sh = ss.insertSheet("イリスのメモ"); sh.appendRow(MEMO_HEAD_); sh.setFrozenRows(1); sh.getRange(1, 1, 1, 3).setFontWeight("bold"); }
+  return sh;
+}
+function memo_(p) {
+  const kind = String(p.kind || "").trim(), text = String(p.text || "").trim();
+  if (!/^(コメント回り|週の振り返り)$/.test(kind)) return { ok: false, error: "種類は「コメント回り」か「週の振り返り」" };
+  if (!text) return { ok: false, error: "内容が空です" };
+  const sh = memoSheet_(true);
+  sh.appendRow([new Date(), kind, text.slice(0, 4000)]);
+  return { ok: true, row: sh.getLastRow() };
+}
+// 種類ごとの最新1件（コメント回りは36時間以内だけ）
+function memos_() {
+  try {
+    const sh = memoSheet_(false); if (!sh || sh.getLastRow() < 2) return {};
+    const n = sh.getLastRow(), v = sh.getRange(Math.max(2, n - 60), 1, Math.min(61, n - 1), 3).getValues(), out = {};
+    for (let i = v.length - 1; i >= 0; i--) {
+      const k = v[i][1] === "コメント回り" ? "cmt" : v[i][1] === "週の振り返り" ? "week" : "";
+      if (!k || out[k] || !(v[i][0] instanceof Date)) continue;
+      if (k === "cmt" && Date.now() - v[i][0].getTime() > 36 * 3600e3) continue;
+      out[k] = { at: v[i][0].getTime(), text: String(v[i][2]) };
+    }
+    return out;
+  } catch (e) { return {}; }
+}
+// フォロワーの目標（設定.gs の SNS_SHEETS に goals:[30,100,…] があればそれ）
+function goals_() {
+  const o = {};
+  cfg_("SNS_SHEETS", []).forEach(function (s) { o[s.name] = (s.goals && s.goals.length ? s.goals : [30, 100, 300, 1000]).map(Number); });
+  return o;
+}
+// バズ元タブの一覧（コメント回りの行き先選び用）
+function buzzlist_() {
+  const sh = postSheet_().sh.getParent().getSheetByName("バズ元");
+  if (!sh || sh.getLastRow() < 2) return { ok: true, rows: [] };
+  const v = sh.getRange(2, 1, sh.getLastRow() - 1, BUZZ_HEAD_.length).getDisplayValues();
+  return { ok: true, rows: v.map(function (r) { return { logged: r[0], posted: r[1], account: r[2], head: String(r[3]).split(/\n/)[0].slice(0, 60), likes: r[4], views: r[5], comments: r[6], type: r[7], note: r[9], src: r[10] }; }) };
+}
+
 // 使わなかったバズ元（2万未満など）を覚えて、次から渡さない
 function skip_(id) {
   if (!id) return { ok: false, error: "src がありません" };
