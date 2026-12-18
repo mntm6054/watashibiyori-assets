@@ -928,7 +928,7 @@ function resumeRec(){paused=false;if(always)setTimeout(()=>startRec(false),300)}
 function render(){
   const c=cats();
   $("#catList").innerHTML=[...c.keys()].map(k=>`<option value="${k}">`).join("");
-  const sns=accts().length?`<button class="chip" data-q="イリス、今朝の報告">☀ 今朝の報告</button><button class="chip" data-q="イリス、今日のコメント回り">💬 今日のコメント回り</button><button class="chip" data-q="イリス、今週の振り返り">📅 今週の振り返り</button><button class="chip" data-q="イリス、型ごとの結果は？">🧪 型ごとの結果</button><button class="chip" data-q="イリス、時間帯ごとの結果は？">🕘 時間帯ごとの結果</button><button class="chip" data-q="イリス、今週いちばん伸びた投稿は？">📈 今週いちばん伸びた投稿は？</button>`:"";
+  const sns=accts().length?`<button class="chip" data-q="イリス、今朝の報告">☀ 今朝の報告</button><button class="chip" data-q="イリス、今日のコメント回り">💬 今日のコメント回り</button><button class="chip" data-q="イリス、今週の振り返り">📅 今週の振り返り</button><button class="chip" data-q="イリス、目標まであと何人？">🎯 目標まであと何人？</button><button class="chip" data-q="イリス、型ごとの結果は？">🧪 型ごとの結果</button><button class="chip" data-q="イリス、時間帯ごとの結果は？">🕘 時間帯ごとの結果</button><button class="chip" data-q="イリス、今週いちばん伸びた投稿は？">📈 今週いちばん伸びた投稿は？</button>`:"";
   $("#buzzBox").hidden=!(isGAS()&&accts().length);
   $("#chips").innerHTML=sns+[...c.keys()].slice(0,sns?4:6).map(k=>`<button class="chip" data-q="イリス、${k}の集計結果は？">${k}の集計結果は？</button>`).join("")+`<button class="chip" data-q="イリス、今週の全部まとめて">今週の全部まとめて</button>`;
   $("#sampleBanner").style.display=rows.some(r=>r.src==="見本")?"flex":"none";
@@ -1019,7 +1019,7 @@ $("#testVoice").onclick=()=>speak("こんにちは、イリスです。集計の
 // greeting
 const h=new Date().getHours();$("#greet").textContent=h<10?"おはようございます。":h<17?"今日は、ここから。":"今日も、おつかれさまです。";
 render();setOrb();if(cfg.url)sync(true);
-D("イリス 版24 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
+D("イリス 版24.1 ／自動の声="+(ttsCloud?"あり":"なし")+" ／ 音のモード切替機能："+(navigator.audioSession?"あり（現在 "+navigator.audioSession.type+"）":"なし"));
 // --- 端末対応 ---
 if(!CAN_ALWAYS)$("#micBtn").style.display="none";
 (()=>{let t="";
@@ -1034,7 +1034,7 @@ let unlocked=false;const unlock=()=>{if(unlocked||!synth)return;unlocked=true;D(
 // アプリとして追加（Chrome/Edge/Android）
 let deferred=null;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferred=e;$("#installBtn").style.display="";$("#envTxt").textContent=$("#envTxt").textContent||"イリスをアプリとして追加すると、ワンタップで呼び出せます。";$("#envBanner").style.display="flex"});
 $("#installBtn").onclick=async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice;deferred=null;$("#installBtn").style.display="none"};
-const APPV="24";
+const APPV="24.1";
 if(location.protocol!=="file:")fetch("./version.txt?"+Date.now(),{cache:"no-store"}).then(r=>r.ok?r.text():"").then(async v=>{v=v.trim();if(!v||v===APPV||sessionStorage.getItem("healed")===v)return;sessionStorage.setItem("healed",v);D("新しい版"+v+"を検出：入れ替えます");try{const rs=await navigator.serviceWorker?.getRegistrations?.();for(const r of rs||[])await r.unregister();for(const k of await caches.keys())await caches.delete(k)}catch(e){}location.reload()}).catch(()=>{});
 if("serviceWorker" in navigator&&location.protocol!=="file:"){navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{});
   let reloaded=false;navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded||!navigator.serviceWorker.controller)return;reloaded=true;location.reload()})} // 新しい版が届いたら自動で入れ替える
