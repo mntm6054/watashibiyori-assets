@@ -27,7 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
-const VERSION_ = "26";
+const VERSION_ = "27";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -54,6 +54,7 @@ function doGet(e) {
     if (p.a === "restate") return out_(restate_(p));
     if (p.a === "cmts") return out_(cmts_(p));
     if (p.a === "creply") return out_(creply_(p));
+    if (p.a === "board") return out_(board_(p));
     if (p.a === "settype") return out_(settype_(p));
     if (p.a === "srcs") return out_(srcs_());
     if (p.a === "skip") return out_(skip_(p.src));
@@ -327,7 +328,7 @@ function memoSheet_(make) {
 }
 function memo_(p) {
   const kind = String(p.kind || "").trim(), text = String(p.text || "").trim();
-  if (!/^(コメント回り|週の振り返り)$/.test(kind)) return { ok: false, error: "種類は「コメント回り」か「週の振り返り」" };
+  if (!/^(コメント回り|週の振り返り|振り返り|ヨンへ|ラブルへ|ヌナへの提案|ヌナの決定)$/.test(kind)) return { ok: false, error: "種類は「コメント回り」「週の振り返り」「振り返り」「ヨンへ」「ラブルへ」「ヌナへの提案」「ヌナの決定」" };
   if (!text) return { ok: false, error: "内容が空です" };
   const sh = memoSheet_(true);
   sh.appendRow([new Date(), kind, text.slice(0, 4000)]);
@@ -339,13 +340,25 @@ function memos_() {
     const sh = memoSheet_(false); if (!sh || sh.getLastRow() < 2) return {};
     const n = sh.getLastRow(), v = sh.getRange(Math.max(2, n - 60), 1, Math.min(61, n - 1), 3).getValues(), out = {};
     for (let i = v.length - 1; i >= 0; i--) {
-      const k = v[i][1] === "コメント回り" ? "cmt" : v[i][1] === "週の振り返り" ? "week" : "";
+      const k = v[i][1] === "コメント回り" ? "cmt" : v[i][1] === "週の振り返り" ? "week" : v[i][1] === "振り返り" ? "day" : v[i][1] === "ヌナへの提案" ? "ask" : "";
       if (!k || out[k] || !(v[i][0] instanceof Date)) continue;
       if (k === "cmt" && Date.now() - v[i][0].getTime() > 36 * 3600e3) continue;
       out[k] = { at: v[i][0].getTime(), text: String(v[i][2]) };
     }
     return out;
   } catch (e) { return {}; }
+}
+// ヨンとラブルの連絡板：直近の書き込み（新しい順・最大40件）。days で日数をしぼる（既定7日）
+function board_(p) {
+  const sh = memoSheet_(false); if (!sh || sh.getLastRow() < 2) return { ok: true, items: [] };
+  const days = Math.min(30, Number(p.days || 7)), from = Date.now() - days * 864e5, n = sh.getLastRow();
+  const v = sh.getRange(Math.max(2, n - 300), 1, Math.min(301, n - 1), 3).getValues(), out = [];
+  for (let i = v.length - 1; i >= 0 && out.length < 40; i--) {
+    if (!/^(ヨンへ|ラブルへ|ヌナへの提案|ヌナの決定)$/.test(String(v[i][1]))) continue;
+    if (!(v[i][0] instanceof Date) || v[i][0].getTime() < from) continue;
+    out.push({ at: Utilities.formatDate(v[i][0], "Asia/Tokyo", "yyyy-MM-dd HH:mm"), kind: v[i][1], text: String(v[i][2]) });
+  }
+  return { ok: true, items: out };
 }
 // フォロワーの目標（設定.gs の SNS_SHEETS に goals:[30,100,…] があればそれ）
 function goals_() {
