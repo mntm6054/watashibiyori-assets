@@ -74,6 +74,7 @@ function makeTriggers_(posting) {
   if (posting) {
     ScriptApp.newTrigger('postDue').timeBased().everyMinutes(5).create();
     ScriptApp.newTrigger('collectInsights').timeBased().everyHours(3).create();
+    ScriptApp.newTrigger('sendReplies').timeBased().everyHours(1).create();
     ScriptApp.newTrigger('refreshToken').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(4).create();
   }
 }
@@ -418,10 +419,50 @@ function recordComments_(book, list) {
       const k = p.at + '|' + atS + '|' + (c.text || '');
       if (have[k]) return;
       have[k] = 1;
-      add.push([p.at, p.key, atS, c.text || '', c.has_replies ? '返信あり' : '']);
+      add.push([p.at, p.key, atS, c.text || '', c.has_replies ? '返信あり' : '', String(c.id), '']);
     });
   });
-  if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, 5).setValues(add);
+  if (add.length) {
+    if (sh.getRange(1, 6).getValue() === '') sh.getRange(1, 6, 1, 2).setValues([['コメントID', '返信文']]);
+    sh.getRange(sh.getLastRow() + 1, 1, add.length, 7).setValues(add);
+  }
+}
+
+/* ========== コメントへの自動返信（1時間おき） ========== */
+// コメントタブのG列（返信文）に文があり、E列（返信したか）が空の行だけ、そのコメントに返信する
+// 返信文はヨン（1日3回の自動作業）がイリス経由で入れる。ヌナの承認なしで返す（12/22 ヌナが決定）
+const REPLY_MAX = 10; // 1回に返す上限
+function sendReplies() {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return;
+  try {
+    const sh = SpreadsheetApp.openById(STATS_BOOK_ID).getSheetByName('コメント');
+    const n = sh.getLastRow() - 1;
+    if (n < 1) return;
+    const v = sh.getRange(2, 1, n, 7).getValues();
+    const todo = [];
+    v.forEach((r, i) => { if (!r[4] && r[5] && String(r[6]).trim()) todo.push(i); });
+    if (!todo.length) return;
+    const me = call_('get', API + '/me?fields=username', null);
+    if (me.username !== EXPECT_USER) throw new Error('合鍵のアカウントが @' + me.username + ' です');
+    const ng = [];
+    todo.slice(0, REPLY_MAX).forEach(i => {
+      const row = i + 2;
+      sh.getRange(row, 5).setValue('返信中');
+      SpreadsheetApp.flush();
+      try {
+        publish_(String(v[i][6]).trim(), String(v[i][5]), '');
+        sh.getRange(row, 5).setValue('返信あり（自動）');
+      } catch (err) {
+        sh.getRange(row, 5).setValue('返信エラー');
+        ng.push(v[i][1] + '：' + String(v[i][3]).slice(0, 30) + '（' + clean_(err.message).slice(0, 120) + '）');
+      }
+      Utilities.sleep(2000);
+    });
+    if (ng.length) MailApp.sendEmail(owner_(), '【なぎ】コメントの自動返信ができませんでした（' + ng.length + '件）', ng.join('\n') + '\n\nなぎ_数字記録の「コメント」タブで、E列を空に戻すともう一度返信します。');
+  } catch (err) {
+    MailApp.sendEmail(owner_(), '【なぎ】コメントの自動返信を止めました', clean_(err.message));
+  } finally { lock.releaseLock(); }
 }
 
 // 投稿管理に投稿URLが空の行があれば埋める

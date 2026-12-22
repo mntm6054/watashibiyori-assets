@@ -27,7 +27,7 @@
  *   日次：1行目に 日付 | フォロワー数
  */
 // 設定.gs に無い項目は初期値で動く
-const VERSION_ = "25";
+const VERSION_ = "26";
 function cfg_(name, def) {
   const c = {
     KEY: typeof KEY !== "undefined" ? KEY : undefined,
@@ -51,6 +51,9 @@ function doGet(e) {
     if (p.a === "draft") return out_(draft_(p));
     if (p.a === "fixslots") return out_(fixSlots_());
     if (p.a === "edit") return out_(edit_(p));
+    if (p.a === "restate") return out_(restate_(p));
+    if (p.a === "cmts") return out_(cmts_(p));
+    if (p.a === "creply") return out_(creply_(p));
     if (p.a === "settype") return out_(settype_(p));
     if (p.a === "srcs") return out_(srcs_());
     if (p.a === "skip") return out_(skip_(p.src));
@@ -197,6 +200,69 @@ function edit_(p) {
     if (p.tree != null && p.tree !== "") sh.getRange(i + 2, 4).setValue(p.tree === "-" ? "" : p.tree);
     if (p.note || owner) sh.getRange(i + 2, 9).setValue(String(r[8]) + "／" + (owner ? "ヌナOKでイリスが修正" + Utilities.formatDate(new Date(), t.tz, "M/d HH:mm") + (p.note ? "：" : "") : "") + (p.note || ""));
     return out;
+  } finally { lock.releaseLock(); }
+}
+// 時間切れの行を、新しい時刻で「承認」に戻す（ヌナが任せた時だけ：owner_ok=1）
+function restate_(p) {
+  if (String(p.owner_ok || "") !== "1") return { ok: false, error: "ヌナのOKがある時だけ（owner_ok=1）" };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const t = postSheet_(p.acct), sh = t.sh, n = sh.getLastRow();
+    const v = n > 1 ? sh.getRange(2, 1, n - 1, 9).getValues() : [];
+    const i = v.findIndex(function (r) { return String(r[0]) === String(p.no || ""); });
+    if (i < 0) return { ok: false, error: "その番号はありません" };
+    if (String(v[i][5]) !== "時間切れ") return { ok: false, error: "時間切れの行だけ戻せます（今は「" + v[i][5] + "」）" };
+    const k = slotKey_(p.at || "", t.tz);
+    if (!k) return { ok: false, error: "予定日時の形が違います（例 2026-12-28 07:30）" };
+    if (takenSlots_(v, t.tz, i)[k]) return { ok: false, error: "その時刻は埋まっています" };
+    if (new Date(k.replace(" ", "T") + ":00+09:00").getTime() < Date.now() + 3 * 3600e3) return { ok: false, error: "3時間より先の時刻にしてください" };
+    sh.getRange(i + 2, 2).setNumberFormat("@").setValue(k);
+    sh.getRange(i + 2, 6).setValue("承認");
+    sh.getRange(i + 2, 9).setValue(String(v[i][8]) + "／時間切れから入れ直し" + Utilities.formatDate(new Date(), t.tz, "M/d"));
+    return { ok: true, no: v[i][0], at: k };
+  } finally { lock.releaseLock(); }
+}
+
+// コメント返信：なぎ_数字記録の「コメント」タブ（A投稿日時 B管理番号 Cコメント日時 Dコメント本文 E返信したか FコメントID G返信文）
+function cmtSheet_(acct) {
+  const s = cfg_("SNS_SHEETS", []).filter(function (x) { return x.id && (!acct || x.name === acct); })[0];
+  if (!s) throw new Error("設定.gs の SNS_SHEETS に id（数字記録シートのID）がありません");
+  const sh = SpreadsheetApp.openById(s.id).getSheetByName("コメント");
+  if (!sh) throw new Error("数字記録シートに「コメント」タブがありません");
+  return { sh: sh, s: s };
+}
+// まだ返していないコメント（返信文も空）の一覧。投稿の本文も付ける
+function cmts_(p) {
+  const c = cmtSheet_(p.acct), n = c.sh.getLastRow();
+  if (n < 2) return { ok: true, items: [] };
+  const v = c.sh.getRange(2, 1, n - 1, 7).getDisplayValues();
+  const texts = {};
+  if (c.s.posts) try {
+    const t = postSheet_(c.s.name), pn = t.sh.getLastRow();
+    if (pn > 1) t.sh.getRange(2, 1, pn - 1, 3).getValues().forEach(function (r) { texts[String(r[0]).trim()] = String(r[2]); });
+  } catch (e) {}
+  const items = [];
+  v.forEach(function (r, i) {
+    if (r[4] || r[6] || !r[5]) return;
+    items.push({ row: i + 2, no: r[1], at: r[2], text: r[3], post: texts[String(r[1]).trim()] || "" });
+  });
+  return { ok: true, items: items.slice(0, 20), left: Math.max(0, items.length - 20) };
+}
+// 返信文を入れる（なぎ_投稿管理のスクリプトが1時間おきに返信する）。text=- は「返さない」
+function creply_(p) {
+  const text = String(p.text || "").trim();
+  if (!text) return { ok: false, error: "返信文がありません" };
+  if (text.length > 300) return { ok: false, error: "返信は300文字まで" };
+  if (/https?:\/\//.test(text)) return { ok: false, error: "リンクは入れられません" };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    const c = cmtSheet_(p.acct), row = Number(p.row || 0);
+    if (row < 2 || row > c.sh.getLastRow()) return { ok: false, error: "その行はありません" };
+    const r = c.sh.getRange(row, 1, 1, 7).getDisplayValues()[0];
+    if (r[4] || r[6]) return { ok: true, row: row, skipped: "もう返信済み・返信文あり" };
+    if (text === "-") { c.sh.getRange(row, 5).setValue("返さない"); return { ok: true, row: row, none: true }; }
+    c.sh.getRange(row, 7).setValue(text);
+    return { ok: true, row: row };
   } finally { lock.releaseLock(); }
 }
 // 取り込み済みのバズ元（ファイルID）一覧：同じスクショを二度書かないため
