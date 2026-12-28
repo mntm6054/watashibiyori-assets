@@ -15,7 +15,7 @@
  *   - 毎週月曜4時：合鍵（トークン）を自動で延長
  *
  * 安全のしくみ
- *   - 投稿の前に、合鍵のアカウントが nagi_kounenki か毎回確かめる（星乃から誤投稿しない）
+ *   - 投稿の前に、合鍵のアカウントが nagi_koinokoyomi か毎回確かめる（星乃から誤投稿しない）
  *   - 予定から2時間を過ぎたものは出さない（時間切れ）
  *   - 合鍵はスクリプトプロパティにだけ置く。エラー文からは消してから記録する
  *   - 星乃・占いのシートやスクリプトには一切触らない（このスクリプトのトリガーだけ扱う）
@@ -29,7 +29,7 @@ const TZ = 'Asia/Tokyo';
 const COL = { KEY: 1, AT: 2, TEXT: 3, TREE: 4, TAG: 5, ST: 6, ID: 7, URL: 8, MEMO: 9 };
 const NCOL = 9;
 const API = 'https://graph.threads.net/v1.0';
-const EXPECT_USER = 'nagi_kounenki';  // このアカウント以外では投稿しない
+const EXPECT_USER = 'nagi_koinokoyomi';  // このアカウント以外では投稿しない
 const STATS_BOOK_ID = '1m6RYxveY36ljEcPGgMgwEWDKMjQTjzlWTlMqTFnD8Fk'; // なぎ_数字記録
 const WAITING = ['下書き', '承認待ち'];
 const MAIL_DAYS = 8;      // 毎日20時のメールに入れる日数
@@ -118,7 +118,7 @@ function doGet(e) {
     const id = esc_(r.key);
     cards += '<div class="card" id="c_' + id + '" data-id="' + id + '">'
       + '<div class="head">' + fmt_(r.at) + '｜ ' + id + '</div>'
-      + '<div class="sub">投稿先：nagi_kounenki' + (r.tag ? '　トピック：' + esc_(r.tag) : '') + '</div>'
+      + '<div class="sub">投稿先：nagi_koinokoyomi' + (r.tag ? '　トピック：' + esc_(r.tag) : '') + '</div>'
       + (r.memo.indexOf('⚠') >= 0 ? '<div class="warn">' + esc_(r.memo) + '</div>' : '')
       + '<textarea id="t_' + id + '" class="box">' + esc_(r.text) + '</textarea>'
       + '<div class="label">ツリー（自分の投稿へのコメント。空なら出しません）</div>'
