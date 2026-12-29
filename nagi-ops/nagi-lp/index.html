@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>なぎ 恋の暦｜相談室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:dark;--night:#13234a;--deep:#0c1734;--shawl:#352d5e;--moon:#f5e6b8;--paper:#f4eee0;--ink:#2b2a3d;--wood:#6b4a36;--text:#f1eee6;--soft:#c3c9de}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--night);color:var(--text);font:16px/1.95 'Zen Kaku Gothic New',sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Shippori Mincho',serif;font-weight:700;line-height:1.55;margin:0}
+h2{font-size:clamp(25px,5.6vw,34px);text-align:center}
+h3{font-size:21px}
+p{margin:0}
+.in{max-width:760px;margin:0 auto;padding:0 22px}
+.nb{display:inline-block}
+.btn{display:flex;align-items:center;justify-content:center;min-height:60px;max-width:400px;margin:0 auto;padding:10px 22px;border-radius:999px;background:var(--moon);color:#1b2342;font-weight:700;font-size:17px;text-decoration:none;box-shadow:0 0 34px rgba(245,230,184,.35)}
+.btn:hover{background:#fff6d6}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.btn[aria-disabled=true]{cursor:not-allowed;background:#cfc3a0;box-shadow:none}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{text-align:center;padding-bottom:72px;background:linear-gradient(#13234a,#1c2c5c 45%,#352d5e)}
+.banner{display:block;width:100%;height:auto;max-height:520px;object-fit:cover;-webkit-mask:linear-gradient(#000 80%,transparent);mask:linear-gradient(#000 80%,transparent)}
+.wheel{position:relative;width:min(88vw,440px);aspect-ratio:1;margin:clamp(-60px,-5vw,-14px) auto 0}
+.wheel svg{position:absolute;inset:0;width:100%;height:100%;animation:turn 240s linear infinite}
+.wheel text{font:500 15px 'Shippori Mincho',serif;fill:#e9ddb9;text-anchor:middle;dominant-baseline:central}
+.wheel .oni{font-weight:700;font-size:19px;fill:#1b2342}
+.wheel div{position:absolute;inset:25%;border-radius:50%;overflow:hidden;box-shadow:0 0 0 3px #f5e6b8,0 0 60px rgba(245,230,184,.45)}
+.wheel img{width:100%;height:100%;display:block;transform:scale(1.05)}
+@keyframes turn{to{transform:rotate(360deg)}}
+.who{font:700 19px 'Shippori Mincho',serif;color:var(--moon);margin-top:18px}
+.hero h1{font-size:clamp(29px,7.2vw,46px);margin:14px 0 24px}
+.hooks{color:var(--soft);margin-bottom:24px}
+.hero .btn{margin-top:34px}
+</style>
+<header class="hero">
+<img class="banner" src="img/banner-moons.jpg" alt="夜空に弧を描いて並ぶ新月、三日月、半月、満月">
+<div class="wheel"><svg id="wheel" viewBox="-220 -220 440 440" role="img" aria-label="月の通り道を示す二十八宿の暦の輪"></svg><div><img src="img/icon.png" alt="月を見上げるなぎ"></div></div>
+<div class="in">
+<p class="who">なぎ 恋の暦</p>
+<h1><span class="nb">好きな人のことで、</span><br><span class="nb">迷う夜が</span><span class="nb">続いていませんか？</span></h1>
+<div class="hooks">
+<p>「会いたい」と打って、消してしまう。</p>
+<p>誘う理由を、ずっと探している。</p>
+<p>終わったはずの人を、まだ思い出す。</p>
+<p>「私たちって何？」と、聞けないまま。</p>
+</div>
+<p><span class="nb">月が満ちて、欠けていくように、</span><br><span class="nb">恋にも、進む時期と休む時期があります。</span><br><span class="nb">今のあなたの時期を、暦から読みます。</span></p>
+<a class="btn line">【なぎの相談室】に入る</a>
+</div>
+</header>
+
+<style>
+.know{padding:76px 0;background:linear-gradient(#352d5e,#13234a)}
+.know h2{margin-bottom:46px}
+.leaves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:44px 20px}
+.leaf{position:relative;background:var(--paper);color:var(--ink);padding:34px 22px 28px;text-align:center;box-shadow:0 5px 0 #ded4bd,0 10px 0 #cdc2a8,0 26px 40px rgba(5,10,30,.45)}
+.leaf::before{content:"";position:absolute;inset:0 0 auto;height:18px;background:#c9ab84}
+.leaf::after{content:"";position:absolute;inset:-13px 14px auto;height:26px;background:radial-gradient(ellipse 5px 12px at 50% 50%,transparent 60%,#4b4540 64% 92%,transparent 96%) 0 0/26px 26px repeat-x}
+.leaf svg{width:74px;height:74px;margin:8px auto 2px;display:block}
+.leaf small{font-size:14px;color:#6b5a4a}
+.leaf h3{margin:8px 0 8px}
+.leaf p{text-align:left;font-size:15.5px;line-height:1.85}
+.topics{margin-top:52px;text-align:center}
+.topics b{color:var(--moon)}
+</style>
+<section class="know"><div class="in">
+<h2><span class="nb">『恋が動きだす月の鑑定』で</span><span class="nb">分かること</span></h2>
+<div class="leaves">
+<div class="leaf"><svg data-moon=".07" viewBox="-20 -20 40 40" aria-hidden="true"></svg><small>はじまりの月</small><h3>今の恋の流れ</h3><p>生年月日と暦から、あなたの恋が今どんな時期にあるのかを読みます。</p></div>
+<div class="leaf"><svg data-moon=".25" viewBox="-20 -20 40 40" aria-hidden="true"></svg><small>ゆれる半月</small><h3>迷いが続く理由</h3><p>気持ちが止まってしまう背景を、ご相談の内容と合わせて整理します。</p></div>
+<div class="leaf"><svg data-moon=".5" viewBox="-20 -20 40 40" aria-hidden="true"></svg><small>満ちる月</small><h3>恋が動きだす月</h3><p>始めるといい月と、それまでにできる小さな一歩を1つお伝えします。</p></div>
+</div>
+<p class="topics"><b>ご相談いただける内容</b><br><span class="nb">片思い、復縁、</span><span class="nb">あいまいな関係、</span><span class="nb">誰にも言えない恋、</span><span class="nb">交際中の悩み、結婚</span></p>
+</div></section>
+
+<style>
+.cal{padding:20px 0 84px}
+.cal .lead{text-align:center;color:var(--soft);margin:12px 0 30px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px 2px;text-align:center;max-width:560px;margin:0 auto;padding:24px 10px 20px;background:var(--deep);border-radius:20px;border:1px solid rgba(245,230,184,.3)}
+.grid span{font-size:13px;color:var(--soft)}
+.grid div{font-size:14px;line-height:1.35}
+.grid svg{display:block;width:min(30px,78%);margin:0 auto 4px}
+.grid em{display:block;font-style:normal;font-size:13px;font-weight:700;color:var(--moon)}
+.key{max-width:560px;margin:22px auto 0;padding:0;list-style:none}
+.key li{padding:10px 4px;border-bottom:1px solid rgba(195,201,222,.25)}
+.key b{color:var(--moon);margin-right:.8em}
+</style>
+<section class="cal"><div class="in">
+<h2 id="calT">月ごよみ</h2>
+<p class="lead">毎朝の暦は、この月の満ち欠けと<br>暦の日をもとに書いています。</p>
+<div class="grid" id="grid"></div>
+<ul class="key" id="key"></ul>
+</div></section>
+
+<style>
+.offer{background:var(--paper);color:var(--ink);padding:0 0 76px;text-align:center;border-top:26px solid var(--wood)}
+.offer h2{padding-top:58px}
+.offer s{display:block;margin-top:18px;color:#6b6472}
+.offer .yen{font:700 clamp(58px,16vw,92px)/1.15 'Shippori Mincho',serif;color:#352d5e}
+.offer .yen small{font-size:.4em}
+.offer .how{margin:16px 0 30px}
+.offer .btn{background:#352d5e;color:#fff;box-shadow:none}
+.offer .btn:hover{background:#463c7a}
+.offer .btn[aria-disabled=true]{background:#6d6789}
+</style>
+<section class="offer"><div class="in">
+<h2>初回限定の鑑定</h2>
+<s>通常 3,980円</s>
+<p class="yen">980<small>円</small></p>
+<p class="how"><span class="nb">相談室に入ると、</span><span class="nb">980円になるクーポンが届きます。</span><br><span class="nb">有効期限は、入ってから7日間です。</span><br><span class="nb">鑑定結果は、テキストでお届けします。</span></p>
+<a class="btn line">相談室から鑑定を申し込む</a>
+</div></section>
+
+<style>
+.talk{padding:80px 0;background:linear-gradient(#13234a,#0c1734)}
+.talk h2{margin-bottom:26px}
+.talk .in{max-width:620px;text-align:center}
+.talk p+p{margin-top:20px}
+.last{background:var(--deep);padding:10px 0 60px;text-align:center}
+.row{display:flex;justify-content:center;gap:14px;margin-bottom:34px}
+.row svg{width:30px;height:30px}
+.last p{margin:14px 0 28px}
+.last .note{font-size:13px;color:var(--soft);margin:32px 0 0}
+</style>
+<section class="talk"><div class="in">
+<h2><span class="nb">まとまっていなくても、</span><span class="nb">大丈夫です</span></h2>
+<p><span class="nb">近くにいる人だからこそ、</span><span class="nb">話しにくい恋もありますよね。</span></p>
+<p><span class="nb">「好きなのに、苦しい」</span><span class="nb">「どうしたいのか、分からない」</span><br><span class="nb">そのひと言だけでも、</span><span class="nb">送ってもらえたらうれしいです。</span></p>
+<p><span class="nb">メッセージは、私が読んでお返事します。</span><br><span class="nb">暦を見ながら、</span><span class="nb">一緒に考えさせてください。</span></p>
+<p><span class="nb">急いで答えを出さなくても</span><span class="nb">大丈夫です。</span><br><span class="nb">あなたのペースで、</span><span class="nb">ゆっくり話しましょう。</span></p>
+</div></section>
+<footer class="last"><div class="in">
+<div class="row" aria-hidden="true"><svg data-moon=".08" viewBox="-20 -20 40 40"></svg><svg data-moon=".25" viewBox="-20 -20 40 40"></svg><svg data-moon=".5" viewBox="-20 -20 40 40"></svg><svg data-moon=".75" viewBox="-20 -20 40 40"></svg><svg data-moon=".92" viewBox="-20 -20 40 40"></svg></div>
+<h2><span class="nb">今日の一歩は、</span><span class="nb">ここから。</span></h2>
+<p><span class="nb">少し話してみようかな。</span><br><span class="nb">そう思ったら、お入りください。</span></p>
+<a class="btn line">【なぎの相談室】に入る</a>
+<p class="note">※鑑定結果は、未来を保証するものではありません。</p>
+</div></footer>
+
+<script>
+{
+  // なぎの公式LINE（@109ifwea）の友だち追加リンク
+  const LINE_URL = "https://line.me/R/ti/p/@109ifwea";
+  document.querySelectorAll(".line").forEach(a => {
+    if (LINE_URL) { a.href = LINE_URL; a.target = "_blank"; a.rel = "noopener"; }
+    else { a.setAttribute("aria-disabled", "true"); a.setAttribute("role", "link"); a.textContent = "相談室は、ただいま準備中です"; }
+  });
+
+  // 月の形。p：0=新月 .25=上弦 .5=満月 .75=下弦
+  const moon = p => {
+    const r = 17, k = Math.cos(2 * Math.PI * p) * r, wax = p < .5;
+    const lit = `M0 ${-r}A${r} ${r} 0 0 ${wax ? 1 : 0} 0 ${r}A${Math.abs(k)} ${r} 0 0 ${(k > 0) === wax ? 0 : 1} 0 ${-r}Z`;
+    return `<circle r="${r}" fill="#29365f" stroke="#8b93b5" stroke-width=".8"/><path d="${lit}" fill="#f5e0a0"/>`;
+  };
+  document.querySelectorAll("[data-moon]").forEach(s => s.innerHTML = moon(+s.dataset.moon));
+
+  // 二十八宿の輪
+  const shuku = [..."角亢氐房心尾箕斗牛女虚危室壁奎婁胃昴畢觜参井鬼柳星張翼軫"];
+  let w = `<g fill="none" stroke="#f5e6b8"><circle r="212" stroke-width="1.5"/><circle r="176" stroke-width=".8"/><circle r="138" stroke-width=".8"/><circle r="205" stroke-width="3" stroke-dasharray="1 10.5" opacity=".7"/></g>`;
+  shuku.forEach((c, i) => {
+    const a = i * 360 / 28;
+    w += `<g transform="rotate(${a})"><path d="M0 -176V-138" stroke="#f5e6b8" stroke-width=".5" opacity=".5" transform="rotate(${180 / 28})"/>${c === "鬼" ? '<circle cy="-190" r="14" fill="#f5e6b8"/>' : ""}<text y="-190" class="${c === "鬼" ? "oni" : ""}">${c}</text></g>`;
+  });
+  for (let i = 0; i < 8; i++) w += `<g transform="rotate(${i * 45}) translate(0 -157) rotate(${-i * 45}) scale(.72)">${moon(i / 8)}</g>`;
+  document.getElementById("wheel").innerHTML = w;
+
+  // 月の満ち欠けの時刻（2026年12月31日の下弦から2037年1月まで、下弦→新月→上弦→満月の順。1970年からの分を36進数で記録）
+  const T = "huivn huru0 hv0qa hv84h hvfu7 hvoyk hvxha hw4v0 hwcws hwlzt hwu3d hx1lw hxa1i hxivr hxqm9 hxydf hy75u hyfmb hyn3w hyv6b hz47a hzc8s hzjm8 hzs18 i0146 i08t2 i0g73 i0oy9 i0xw7 i15ct i1cw6 i1lwh i1uk3 i21xh i29qv i2iuf i2r58 i2ykc i36rn i3fqz i3np5 i3vao i43xc i4clq i4k9c i4s5o i514y i59ex i5gvb i5p5o i5yas i666r i6dke i6m9c i6vby i72x4 i7adk i7jdp i7s72 i7zlu i87az i8gfj i8ow3 i8w9f i94bp i9dcz i9lg2 i9sx1 ia1dv iaa5s iahwp iapm9 iayff ib6ur ibecb ibmeb ibvew ic3h2 icatg icj9m icsbl id01w id7eo idg7n idp5a idwmo ie45y ied7d ielvx iet8x if145 ifa7h ifijq ifpy6 ify8f ig76s igf5f igmri igvg9 ih440 ihbqe ihjp0 ihsob ii0y4 ii8cg iigpj iipta iixom ij514 ijdr7 ijmsl ijuc2 ik1t3 ikas4 ikjl2 ikqxp ikyoc il7qu ilg74 ilnj1 ilvm7 im4me imcoi imk5m imslx in1ef in93q inguo inpmr iny38 io5jj iodn3 iomnl ioupw ip22h ipajh ipjmx iprc2 ipyql iq7jr iqgj8 iqnzc iqvkz ir4mr irdbo irkos irslp is1py isa0d ishgp ispri isyqi it6me iteav itmzp itvmk iu37a iub6z iuk6n iusdw iuzsf iv84q ivh8x ivp1k ivwf3 iw53o iwe4n iwlmv iwt49 ix22l ixau0 ixi75 ixpww ixyzy iy7ee iyero iymtj iyvun iz3vv izbdw izju3 izsmj j00cj j083i j0gx8 j0pcj j0wuk j14xz j1e0q j1m1t j1tfw j21xu j2b28 j2ira j2q69 j2z1s j3801 j3fh8 j3n2o j3w6q j44tb j4c7j j4k4v j4t9a j51i2 j58yd j5haq j5q7i j5y30 j65qd j6egw j6n0x j6ulm j72k9 j7bk7 j7jq4 j7r3v j7zg5 j88iv j8gby j8nnw j8wdd j95cj j9cvp j9kbq j9tas ja21n ja9ex jah4o jaq7k jayn4 jb5zk jbe32 jbn3b jbv68 jc2nm jcb62 jcjxx jcroo jczgl jd8bq jdgr9 jdo8l jdweu je5hk jedj6 jekw0 jeth9 jf2ks jfa9j jfhoe jfqlg jfzj1 jg6yo jgelt jgnov jgwaz jh3nd jhbmx jhkpa jhswy ji0cf ji8po jihla jipeq jix2o jj5s7 jjecd jjlur jjtuk jk2t0 jkaz8 jkibo jkqoh jkzqw jl7jf jlevp jlnkn jlwl3 jm42z jmbkl jmkiw jmtbd jn0nu jn8fc jnhie jnpyb jnxbm jo5g5 joehl jomj9 jou36 jp2m0 jpbet jpj3w jpqyp jpzuf jq895 jqfpy jqnxv jqx1m jr50o jrcem jrkzs jru3t js1pz js96f jsi2p jsqz2 jsydr jt61e jtf45 jtnni jtv0m ju2z9 juc1v juk6t jurnc juzzf jv8uv jvgn5 jvob7 jvx0o jw5js jwd2v jwl1o jwu1e jx268 jx9k7 jxhw4 jxqzz jxyrw jy659 jyeus jynvl jyvea jz2vz jzbwg jzkny jzs28 jzztl k08yr k0hdf k0osa k0wxs k15za k1e0k k1lkz k1u65 k22wp k2am8 k2igs k2rel k2zqm k377m k3ffm k3oj8 k3wh2 k43u6 k4cg7 k4lhx k4t4e k50ja k59gg k5ia8 k5ppc k5xbx k66ei k6eww k6m9e k6u8b k739k k7bfb k7iuf k7r7t k801u k87ve k8fih k8o97 k8ws1 k94bh k9cb2 k9lb3 k9tgx ka0u4 ka98k kaic3 kaq56 kaxhr kb6a4 kbfap kbmtk kbuby kc3dq kcc5l kcjiu kcrcp kd0h3 kd8vx kdg9s kdoi2 kdxhy ke5i5 ked2u kelp1 keuel kf21r kf9xu kfiui kfr6a kfykv kg6u9 kgfw6 kgntg kgv5g kh3re khcsi khkdl khrt2 ki0op ki9j7 kigwn kiokl kixlp kj64v kjdgo kjlgg kjuho kk2n8 kka3b kkign kkrbz kkz4f kl6tv klfkd klo4b klvmx km3oz kmcpq kmkv1 kms8s kn0op kn9tt knhkx knozg knxs7 ko6to koeas kolva koux5 kp3np kpb0w kpivn kps0b kq0c1 kq7r9 kqfz2 kqoyx kqww3 kr4hy krd3i krlrx krtdu ks19l ksa6f ksig5 kspva ksy32 kt75r ktf19 ktmed ktuyv ku40f kubl5 kuj0w kurwp kv0qo kv85b kvfsj kvov9 kvxdh kw4r3 kwcqc kwlt3 kwty9 kx1fq kx9u2 kxip8 kxqig kxy8e ky71g kyfjk kyn3i kyv5y kz48w kzccb kzjqt kzs7y l01cv l093g l0ghj".split(" ");
+  const J = 324e5; // 日本時間（UTC+9）。以下はすべて日本時間で数える
+  const ev = T.map((s, i) => [parseInt(s, 36) * 6e4 + J, [.75, 0, .25, .5][i % 4]]);
+  const name = { 0: "新月", .25: "上弦", .5: "満月", .75: "下弦" };
+  // 今月を表示する。2026年のあいだは2027年1月を先に見せる
+  const now = new Date(Math.min(Math.max(Date.now() + J, Date.UTC(2027, 0, 1)), Date.UTC(2036, 11, 31)));
+  const y = now.getUTCFullYear(), m = now.getUTCMonth();
+  const phase = d => {
+    const i = ev.findIndex(e => e[0] > d), [a, p] = ev[i - 1];
+    return (p + .25 * (d - a) / (ev[i][0] - a)) % 1;
+  };
+  const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate(), notes = [];
+  let g = [..."日月火水木金土"].map(d => `<span>${d}</span>`).join("") + "<div></div>".repeat(new Date(Date.UTC(y, m, 1)).getUTCDay());
+  for (let d = 1; d <= days; d++) {
+    const t = Date.UTC(y, m, d), e = ev.find(e => e[0] >= t && e[0] < t + 864e5);
+    const k = (t - Date.UTC(2027, 0, 1)) / 864e5 % 28 === 0; // 鬼宿日は28日ごと
+    if (k) notes.push([d, "鬼宿日。お祝いごとにいいとされる日（結婚の行事は避けるとされます）"]);
+    if (e && e[1] === 0) notes.push([d, "新月。願いごとや、始めることに向くとされる日"]);
+    if (e && e[1] === .5) notes.push([d, "満月。気持ちを見つめ、ひと区切りをつける日"]);
+    g += `<div><svg viewBox="-20 -20 40 40" aria-hidden="true">${moon(e ? e[1] : phase(t + 432e5))}</svg>${d}${e || k ? `<em>${e ? name[e[1]] : "鬼宿"}</em>` : ""}</div>`;
+  }
+  document.getElementById("calT").textContent = `${y}年${m + 1}月の月ごよみ`;
+  document.getElementById("grid").innerHTML = g;
+  document.getElementById("key").innerHTML = notes.map(([d, s]) => `<li><b>${m + 1}月${d}日</b>${s}</li>`).join("");
+}
+</script>
+</body>
+</html>
