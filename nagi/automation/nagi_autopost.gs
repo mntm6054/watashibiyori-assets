@@ -28,6 +28,7 @@
 const TZ = 'Asia/Tokyo';
 const COL = { KEY: 1, AT: 2, TEXT: 3, TREE: 4, TAG: 5, ST: 6, ID: 7, URL: 8, MEMO: 9 };
 const NCOL = 9;
+const DEFAULT_TAG = '恋愛';  // トピックタグの列が空なら、このトピックを付ける
 const API = 'https://graph.threads.net/v1.0';
 const EXPECT_USER = 'nagi_koinokoyomi';  // このアカウント以外では投稿しない
 const STATS_BOOK_ID = '1m6RYxveY36ljEcPGgMgwEWDKMjQTjzlWTlMqTFnD8Fk'; // なぎ_数字記録
@@ -259,7 +260,7 @@ function postDue() {
       sh.getRange(r.row, COL.ST).setValue('投稿中');
       SpreadsheetApp.flush();
       try {
-        const res = publish_(r.text, null, r.tag);
+        const res = publish_(r.text, null, r.tag, r.img);
         let memo = res.memo;
         if (r.tree) {
           Utilities.sleep(5000);
@@ -480,8 +481,14 @@ function refreshToken() {
 }
 
 /* ========== Threads API ========== */
-function publish_(text, replyTo, tag) {
-  const base = { media_type: 'TEXT', text: text };
+// メモに「画像:https://…」があれば、その画像つきで投稿する
+function imgOf_(memo) {
+  const m = memo.match(/画像:(https?:\/\/[^\s／]+)/g);
+  return m ? m[m.length - 1].slice(3) : '';
+}
+
+function publish_(text, replyTo, tag, img) {
+  const base = img ? { media_type: 'IMAGE', image_url: img, text: text } : { media_type: 'TEXT', text: text };
   if (replyTo) base.reply_to_id = replyTo;
   let memo = '';
   let c;
@@ -492,7 +499,7 @@ function publish_(text, replyTo, tag) {
     c = call_('post', API + '/me/threads', base); // トピックでつまずいたときはトピックなしで出す
     memo = 'トピックなしで投稿';
   }
-  Utilities.sleep(3000);
+  Utilities.sleep(img ? 15000 : 3000);
   const p = call_('post', API + '/me/threads_publish', { creation_id: c.id });
   return { id: String(p.id), memo: memo };
 }
@@ -570,7 +577,8 @@ function rows_() {
     at: toDate_(v[1]),
     text: String(v[2]),
     tree: String(v[3]).trim(),
-    tag: String(v[4]).trim(),
+    tag: String(v[4]).trim() || DEFAULT_TAG,
+    img: imgOf_(String(v[8])),
     st: String(v[5]).trim(),
     id: String(v[6]).trim(),
     url: String(v[7]).trim(),
